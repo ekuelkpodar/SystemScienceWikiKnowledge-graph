@@ -6,3 +6,5 @@ data/raw/
 node_modules/
 web/dist/
 .env
+data/*.log
+data/interim/
