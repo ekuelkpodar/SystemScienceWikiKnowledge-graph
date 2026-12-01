@@ -48,6 +48,7 @@ python-dotenv==1.2.4
 pytz==2026.6
 pyyaml==6.0.4
 requests==2.34.2
+ruff==0.17.6
 scikit-learn==1.9.1
 scipy==1.17.1
 smart-open==10.0.1

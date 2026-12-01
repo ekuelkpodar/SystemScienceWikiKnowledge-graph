@@ -15,7 +15,12 @@ export function GraphProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let live = true;
     loadJSON<GraphData>("graph.json")
-      .then((g) => live && setState({ g, idx: buildIndex(g), error: null }))
+      .then((g) => {
+        performance.mark("graph-json-ready");
+        const idx = buildIndex(g);
+        performance.mark("graph-index-ready");
+        if (live) setState({ g, idx, error: null });
+      })
       .catch((e) => live && setState({ g: null, idx: null, error: String(e) }));
     return () => {
       live = false;

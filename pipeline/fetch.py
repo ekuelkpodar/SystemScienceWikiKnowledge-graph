@@ -8,7 +8,6 @@ Usage: python fetch.py [edges|informal|humans|claims|labels|anylabels|sitelinks|
 """
 from __future__ import annotations
 
-import json
 import sys
 import time
 
@@ -31,6 +30,15 @@ ITEM_PROPS = {
 }
 DATE_PROPS = {"P569": "birth", "P570": "death"}
 STRING_PROPS = {"P549": "mgp_id"}
+
+
+# property -> True when the statement subject is the STUDENT (x P184 y: y advised x)
+SUBJECT_IS_STUDENT = {"P184": True, "P1066": True, "P185": False, "P802": False}
+
+
+def normalize_edge(x: str, y: str, prop: str) -> tuple[str, str]:
+    """Return (advisor, student) for a statement `x prop y`."""
+    return (y, x) if SUBJECT_IS_STUDENT[prop] else (x, y)
 
 
 def seed_qids() -> list[str]:
@@ -61,8 +69,7 @@ def fetch_edges(qids):
         out = []
         for r in bs:
             x, y, p = qid_of(r, "x"), qid_of(r, "y"), r["p"]["value"]
-            # direction-normalise to advisor -> student
-            adv, stu = (y, x) if p == "P184" else (x, y)
+            adv, stu = normalize_edge(x, y, p)  # direction-normalise to advisor -> student
             out.append({"advisor_qid": adv, "student_qid": stu, "source_prop": p})
         return out
 
@@ -81,7 +88,7 @@ def fetch_informal_edges(qids):
         out = []
         for r in bs:
             x, y, p = qid_of(r, "x"), qid_of(r, "y"), r["p"]["value"]
-            adv, stu = (y, x) if p == "P1066" else (x, y)
+            adv, stu = normalize_edge(x, y, p)
             out.append({"advisor_qid": adv, "student_qid": stu, "source_prop": p})
         return out
 
@@ -254,13 +261,13 @@ def fetch_ancestry(max_rounds: int = 60):
                 if r["a"]["type"] == "uri"
             ]
 
-        new_rows = _loop(f"ancestry", sorted(frontier, key=lambda q: int(q[1:])), q, parse)
+        new_rows = _loop("ancestry", sorted(frontier, key=lambda q: int(q[1:])), q, parse)
         rows.extend(new_rows)
         frontier = sorted({r["advisor_qid"] for r in new_rows if r["advisor_qid"].startswith("Q")} - known)
         print(f"round {rnd}: +{len(new_rows)} edges, next frontier {len(frontier)}")
     ext_nodes = sorted(known - crawl, key=lambda q: int(q[1:]))
     print(f"ancestry extension: {len(ext_nodes)} people outside the crawl, {rnd} rounds")
-    e = save(rows, "ancestry_edges_raw")
+    save(rows, "ancestry_edges_raw")
     pd.DataFrame({"qid": ext_nodes}).to_parquet(INTERIM / "ext_nodes.parquet", index=False)
 
     save(fetch_humans(ext_nodes), "humans_ext")

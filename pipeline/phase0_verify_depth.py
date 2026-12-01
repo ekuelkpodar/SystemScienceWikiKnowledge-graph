@@ -6,7 +6,6 @@ them (both as subject and object). Writes reports/phase0_depth_check.md.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from pathlib import Path
 
 import pandas as pd
 

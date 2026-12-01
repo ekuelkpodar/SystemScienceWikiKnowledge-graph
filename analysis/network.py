@@ -7,11 +7,24 @@ import igraph as ig
 import leidenalg
 import matplotlib.pyplot as plt
 import networkx as nx
-import numpy as np
 import pandas as pd
 
-from common import (INK, INK2, PROC, REPORTS, SEED, clean_int, digraph, field_color, load_edges,
-                    load_nodes, save, source_note, style, title, write_json)
+from common import (
+    INK,
+    PROC,
+    REPORTS,
+    SEED,
+    clean_int,
+    digraph,
+    field_color,
+    load_edges,
+    load_nodes,
+    save,
+    source_note,
+    style,
+    title,
+    write_json,
+)
 
 BETWEENNESS_K = 3000
 RESOLUTION = 1.0
@@ -184,7 +197,7 @@ def main():
         "|---|---|---:|---|",
     ] + [f"| {info.loc[q, 'name']} | {q} | {ndesc[q]:,} | {known[q]} |" for q in top_desc[:20]] + [
         "",
-        f"## Bridges between fields",
+        "## Bridges between fields",
         "",
         f"Score = sampled betweenness (k={BETWEENNESS_K}) × field diversity (Gini–Simpson index over the known fields "
         "of the person and their advisors/students); only people whose mix has ≥2 fields with ≥2 people each.",

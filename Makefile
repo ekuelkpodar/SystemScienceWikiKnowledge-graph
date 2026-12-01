@@ -34,6 +34,7 @@ analysis:
 	cd analysis && ../$(PY) fieldflow.py
 	cd analysis && ../$(PY) network.py
 	cd analysis && ../$(PY) geography.py
+	cd analysis && ../$(PY) hero_gif.py
 
 ml:
 	cd ml && ../$(PY) linkpred.py

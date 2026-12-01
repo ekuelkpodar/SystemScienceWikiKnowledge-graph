@@ -21,7 +21,8 @@ import anthropic
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from neo4j import GraphDatabase, unit_of_work
-from neo4j.graph import Node, Path as NeoPath, Relationship
+from neo4j.graph import Node, Relationship
+from neo4j.graph import Path as NeoPath
 from pydantic import BaseModel, Field
 
 try:
@@ -200,7 +201,7 @@ def create_app(graph: Graph | None = None, llm_factory=LLM) -> FastAPI:
             try:
                 state["llm"] = llm_factory()
             except anthropic.AnthropicError as e:
-                raise HTTPException(503, f"Claude API client not configured: {e}. Set ANTHROPIC_API_KEY.")
+                raise HTTPException(503, f"Claude API client not configured: {e}. Set ANTHROPIC_API_KEY.") from e
         return state["llm"]
 
     @app.get("/health")
@@ -232,20 +233,20 @@ def create_app(graph: Graph | None = None, llm_factory=LLM) -> FastAPI:
                     raise HTTPException(422, f"Could not produce a valid read-only query ({feedback}).")
             answer, model_used = llm.answer(req.question, cypher, rows)
         except ModelRefused as e:
-            raise HTTPException(422, str(e))
-        except anthropic.AuthenticationError:
-            raise HTTPException(503, "Claude API credentials are missing or invalid. Set ANTHROPIC_API_KEY.")
+            raise HTTPException(422, str(e)) from e
+        except anthropic.AuthenticationError as e:
+            raise HTTPException(503, "Claude API credentials are missing or invalid. Set ANTHROPIC_API_KEY.") from e
         except TypeError as e:
             # the SDK raises TypeError at request time when it finds no credentials at all
             if "authentication method" in str(e):
-                raise HTTPException(503, "No Claude API credentials found. Set ANTHROPIC_API_KEY and restart.")
+                raise HTTPException(503, "No Claude API credentials found. Set ANTHROPIC_API_KEY and restart.") from e
             raise
-        except anthropic.RateLimitError:
-            raise HTTPException(429, "Claude API rate limit reached; try again shortly.")
-        except anthropic.APIConnectionError:
-            raise HTTPException(502, "Could not reach the Claude API.")
+        except anthropic.RateLimitError as e:
+            raise HTTPException(429, "Claude API rate limit reached; try again shortly.") from e
+        except anthropic.APIConnectionError as e:
+            raise HTTPException(502, "Could not reach the Claude API.") from e
         except anthropic.APIStatusError as e:
-            raise HTTPException(502, f"Claude API error ({e.status_code}).")
+            raise HTTPException(502, f"Claude API error ({e.status_code}).") from e
         return AskResponse(question=req.question, cypher=cypher, explanation=gen.get("explanation", ""),
                            row_count=len(rows), rows=rows[:MAX_ROWS_TO_MODEL], answer=answer, model=model_used)
 

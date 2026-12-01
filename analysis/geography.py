@@ -10,8 +10,7 @@ from collections import Counter
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from common import (INK, INK2, PROC, REPORTS, ROOT, SERIES, load_edges, load_nodes, save, source_note,
-                    style, title, write_json)
+from common import INK, PROC, REPORTS, ROOT, SERIES, load_edges, load_nodes, save, source_note, style, title, write_json
 
 HISTORICAL = {
     "Soviet Union": "Russia", "Russian Empire": "Russia", "Russian Soviet Federative Socialist Republic": "Russia",

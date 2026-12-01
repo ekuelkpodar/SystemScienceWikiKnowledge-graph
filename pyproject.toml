@@ -1,0 +1,21 @@
+[project]
+name = "systems-science-genealogy"
+version = "1.0.0"
+description = "Academic genealogy of systems science from Wikidata: pipeline, graph analytics, ML and GraphRAG"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[tool.ruff]
+line-length = 130
+target-version = "py311"
+extend-exclude = ["web", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B905"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["sparql", "fetch", "common", "cypher_guard", "api", "ancestry", "clean"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

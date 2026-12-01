@@ -80,6 +80,7 @@ class FakeLLM:
 @pytest.fixture
 def make_client():
     from fastapi.testclient import TestClient
+
     import api
 
     def _make(graph, llm):

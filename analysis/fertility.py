@@ -10,8 +10,7 @@ import numpy as np
 import pandas as pd
 import powerlaw
 
-from common import (INK, INK2, PROC, REPORTS, SERIES, digraph, load_edges, load_nodes, save,
-                    source_note, style, title, write_json)
+from common import INK, INK2, PROC, REPORTS, SERIES, digraph, load_edges, load_nodes, save, source_note, style, title, write_json
 
 warnings.filterwarnings("ignore")
 BARABASI = "Q725467"

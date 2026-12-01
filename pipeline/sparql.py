@@ -37,7 +37,7 @@ def run(query: str, namespace: str, max_retries: int = 8) -> dict:
         return json.loads(path.read_text(encoding="utf-8"))
 
     delay = 5.0
-    for attempt in range(max_retries):
+    for _attempt in range(max_retries):
         wait = MIN_INTERVAL - (time.time() - _last_call)
         if wait > 0:
             time.sleep(wait)

@@ -3,12 +3,10 @@ Uses OBSERVED fields only (primary_field), never the imputed display field."""
 from __future__ import annotations
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 
-from common import (INK, INK2, REPORTS, SEQ, SURFACE, load_edges, load_nodes, save, source_note, style,
-                    title, write_json)
+from common import INK, INK2, REPORTS, SEQ, load_edges, load_nodes, save, source_note, style, title, write_json
 
 ERAS = [(-10**4, 1900, "before 1900"), (1900, 1940, "1900–1939"), (1940, 1970, "1940–1969"),
         (1970, 1990, "1970–1989"), (1990, 2010, "1990–2009"), (2010, 10**4, "2010 onward")]
@@ -67,7 +65,7 @@ def main():
     out_x = {a: int(m.loc[a].sum() - m.loc[a, a]) for a in fields}
     in_x = {a: int(m[a].sum() - m.loc[a, a]) for a in fields}
 
-    write_json({"fields": fields, "eras": [l for _, _, l in ERAS], "overall": overall, "by_era": by_era,
+    write_json({"fields": fields, "eras": [lbl for _, _, lbl in ERAS], "overall": overall, "by_era": by_era,
                 "edges_total": int(len(e)), "edges_both_known": int(len(known)),
                 "row_normalised": {a: {b: float(rown.loc[a, b]) for b in fields} for a in fields}},
                "field_flow.json")

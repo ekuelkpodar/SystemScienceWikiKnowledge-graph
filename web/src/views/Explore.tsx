@@ -12,6 +12,7 @@ import { fmt } from "../lib/format";
 const ERA_MIN = 1400;
 const ERA_MAX = 2030;
 const DIM = "#191c21";
+const LABEL_MIN_DESC = 15;
 const DEPTHS = [
   { key: "0", label: "Seeds" },
   { key: "1", label: "1 hop" },
@@ -174,21 +175,19 @@ function GraphCanvas({ mask, inferred, selected, school }: { mask: Uint8Array; i
   // build graphology graph + sigma once
   useEffect(() => {
     if (!g || !idx || !container.current) return;
+    performance.mark("explore-build-start");
     const graph = new Graph({ multi: false, type: "directed" });
     for (let i = 0; i < g.n; i++) {
       graph.addNode(String(i), {
         x: g.x[i],
         y: -g.y[i],
         size: 1.2 + Math.log10(1 + g.desc[i]) * 2.1,
-        label: g.name[i],
+        // only prolific scholars carry a label up front (cheap init); others get one on focus
+        label: g.desc[i] >= LABEL_MIN_DESC || g.seed[i] ? g.name[i] : null,
         color: fieldColor(g.fields[g.fieldShown[i]]),
       });
     }
-    for (let k = 0; k < g.edges.length; k += 2) {
-      const a = String(g.edges[k]);
-      const b = String(g.edges[k + 1]);
-      if (!graph.hasEdge(a, b)) graph.addEdge(a, b, { size: 0.4, color: "rgba(150,160,175,0.10)" });
-    }
+    performance.mark("graphology-ready");
     const s = new Sigma(graph, container.current, {
       settings: {
         hideEdgesOnMove: true,
@@ -206,7 +205,7 @@ function GraphCanvas({ mask, inferred, selected, school }: { mask: Uint8Array; i
         if (st.focus.size) {
           if (!st.focus.has(i)) return { color: DIM, label: null, zIndex: 0, size: data.size * 0.6 };
           // force labels only for the focus person, their advisors and their 15 most prolific students
-          return { color, zIndex: 2, labelVisibility: st.labelled.has(i) ? "visible" : "auto", labelColor: "#f2f2f2", highlighted: i === st.selected };
+          return { color, zIndex: 2, label: g.name[i], labelVisibility: st.labelled.has(i) ? "visible" : "auto", labelColor: "#f2f2f2", highlighted: i === st.selected };
         }
         return { ...data, color, labelColor: "#d6d6d6" };
       },
@@ -238,6 +237,25 @@ function GraphCanvas({ mask, inferred, selected, school }: { mask: Uint8Array; i
     s.on("clickNode", ({ node }) => setParams({ node: g.id[+node] }, false));
     s.on("clickStage", () => setParams({ node: undefined }));
     sigmaRef.current = s;
+    performance.mark("sigma-ready");
+    // Edges are added after the first frame so the nodes appear (and the page responds) sooner.
+    let edgeTimer = 0;
+    s.once("afterRender", () => {
+      performance.mark("first-render");
+      // add edges in chunks so the page stays responsive while they stream in
+      const CHUNK = 20000; // flat array entries = 10k edges
+      const addChunk = (start: number) => {
+        const end = Math.min(start + CHUNK, g.edges.length);
+        for (let k = start; k < end; k += 2) {
+          const a = String(g.edges[k]);
+          const b = String(g.edges[k + 1]);
+          if (!graph.hasEdge(a, b)) graph.addEdge(a, b, { size: 0.4, color: "rgba(150,160,175,0.10)" });
+        }
+        if (end < g.edges.length) edgeTimer = window.setTimeout(() => addChunk(end), 16);
+        else performance.mark("edges-ready");
+      };
+      edgeTimer = window.setTimeout(() => addChunk(0), 50);
+    });
 
     function setFocus(i: number) {
       const f = new Set<number>();
@@ -254,6 +272,7 @@ function GraphCanvas({ mask, inferred, selected, school }: { mask: Uint8Array; i
     }
     (s as unknown as { setFocus: typeof setFocus }).setFocus = setFocus;
     return () => {
+      window.clearTimeout(edgeTimer);
       s.kill();
       sigmaRef.current = null;
     };

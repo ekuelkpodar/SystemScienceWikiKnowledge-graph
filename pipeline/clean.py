@@ -74,7 +74,7 @@ TIE_PRIORITY = [
 def pick_bucket(labels) -> str | None:
     """Majority bucket over all labels (each label = one vote); ties by TIE_PRIORITY.
     'other' only wins when nothing specific matched."""
-    votes = Counter(b for b in (bucket_of(l) for l in labels) if b is not None)
+    votes = Counter(b for b in (bucket_of(lab) for lab in labels) if b is not None)
     if not votes:
         return None
     specific = {b: v for b, v in votes.items() if b != "other"}

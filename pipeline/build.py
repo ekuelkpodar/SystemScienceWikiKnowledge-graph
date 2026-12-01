@@ -221,7 +221,7 @@ def main():
         "create many advisor cycles. Informal edges among crawl members are kept.",
         f"- Rows whose CSV name was the bare QID: {len(unl):,}; labels recovered: **{recovered:,}**, "
         f"still unlabeled: {len(unl) - recovered:,}",
-        f"- Label language: " + ", ".join(f"{k}={v:,}" for k, v in nodes.label_lang.fillna("none").value_counts().items()),
+        "- Label language: " + ", ".join(f"{k}={v:,}" for k, v in nodes.label_lang.fillna("none").value_counts().items()),
         f"- Orphan nodes (no doctoral or informal edge inside the node set): **{len(orphans):,}** "
         f"(by depth: {dict((int(k), int(v)) for k, v in orphans.depth.value_counts().sort_index().items())})",
         f"- Not instances of human (P31≠Q5): {(~nodes.is_human).sum():,}",

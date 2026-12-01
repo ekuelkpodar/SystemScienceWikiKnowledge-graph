@@ -28,7 +28,7 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
-from common import PROC, REPORTS, ROOT, SEED, clean_int, write_json  # noqa: E402
+from common import PROC, REPORTS, SEED, clean_int, write_json  # noqa: E402
 
 T_FIT, T_TEST = 1995, 2005
 N_NEG_UNIFORM, N_NEG_HARD = 50, 50
@@ -277,7 +277,6 @@ def main():
     ctx_all = Ctx(nodes, edges, "G_all")
     ctx_all.fit_embeddings()
     has_adv = set(edges.student_qid)
-    desc = defaultdict(set)  # forbid suggesting a student's own descendant as advisor
     kids = ctx_all.students
 
     def descendants(q):
@@ -304,7 +303,7 @@ def main():
         ys = ctx_all.year.get(s)
         fs = ctx_all.field.get(s, "unknown")
 
-        def plausible(a):
+        def plausible(a, dd=dd, ys=ys, fs=fs):
             if a in dd:
                 return False
             ya = ctx_all.year.get(a)

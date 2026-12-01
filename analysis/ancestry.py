@@ -9,11 +9,42 @@ import matplotlib.pyplot as plt
 import networkx as nx
 import pandas as pd
 
-from common import (INK, INK2, SERIES, REPORTS, clean_int, digraph, load_edges, load_nodes,
-                    save, source_note, style, title, write_json)
+from common import (
+    INK,
+    REPORTS,
+    SERIES,
+    clean_int,
+    digraph,
+    load_edges,
+    load_nodes,
+    save,
+    source_note,
+    style,
+    title,
+    write_json,
+)
 
 TOP_N = 50
 MODERN_FROM = 1800
+
+
+def ancestor_reach(G: nx.DiGraph, seeds):
+    """Walk advisor chains upward from every seed on an advisor->student graph G.
+
+    Returns (reach, n_anc, max_hops): reach[ancestor][seed] = shortest number of advisor
+    hops from the seed up to the ancestor; n_anc[seed] = number of distinct ancestors;
+    max_hops[seed] = length of the seed's longest shortest chain."""
+    R = G.reverse(copy=False)  # student -> advisor
+    reach = defaultdict(dict)
+    n_anc, max_hops = {}, {}
+    for s in seeds:
+        d = nx.single_source_shortest_path_length(R, s)
+        d.pop(s, None)
+        n_anc[s] = len(d)
+        max_hops[s] = max(d.values()) if d else 0
+        for anc, h in d.items():
+            reach[anc][s] = h
+    return reach, n_anc, max_hops
 
 
 def draw(out, seeds_with_anc, name, ttl, sub_t):
@@ -39,26 +70,16 @@ def main():
     nodes = load_nodes()
     edges = load_edges()
     G = digraph(nodes, edges)
-    R = G.reverse(copy=False)  # student -> advisor
     info = nodes.set_index("qid")
     seeds = [q for q in nodes[nodes.depth.eq(0).fillna(False) & nodes.in_genealogy].qid]
 
-    reach = defaultdict(dict)  # ancestor -> {seed: hops}
-    n_anc = {}
-    max_hops = {}
-    for s in seeds:
-        d = nx.single_source_shortest_path_length(R, s)
-        d.pop(s, None)
-        n_anc[s] = len(d)
-        max_hops[s] = max(d.values()) if d else 0
-        for a, h in d.items():
-            reach[a][s] = h
+    reach, n_anc, max_hops = ancestor_reach(G, seeds)
 
     seeds_with_anc = sum(1 for s in seeds if n_anc[s] > 0)
     ranked = sorted(reach.items(), key=lambda kv: (-len(kv[1]), statistics.median(kv[1].values())))
     top = ranked[:TOP_N]
     era = dict(zip(nodes.qid, nodes.era_year))
-    modern = [kv for kv in ranked if era.get(kv[0]) is not None and not (era.get(kv[0]) is pd.NA) and era[kv[0]] >= MODERN_FROM][:TOP_N]
+    modern = [kv for kv in ranked if era.get(kv[0]) is not None and era.get(kv[0]) is not pd.NA and era[kv[0]] >= MODERN_FROM][:TOP_N]
 
     def person(q):
         r = info.loc[q]
