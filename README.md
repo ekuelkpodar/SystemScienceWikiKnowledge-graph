@@ -11,8 +11,8 @@ to one another, and which advisor links Wikidata is probably missing. The result
 data pipeline, a set of graph and ML analyses, a local GraphRAG "ask the graph" service, and an
 interactive WebGL atlas you can explore in the browser.
 
-**Live demo:** `https://<your-github-username>.github.io/<repo-name>/`, published by the Pages workflow
-after the first push to `main` (replace the placeholder once the repository exists).
+**Live demo: [ekuelkpodar.github.io/SystemScienceWikiKnowledge-graph](https://ekuelkpodar.github.io/SystemScienceWikiKnowledge-graph/)**
+(deployed by GitHub Actions on every push to `main`).
 
 ## Three findings
 
