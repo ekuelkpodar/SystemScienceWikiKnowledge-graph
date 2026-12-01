@@ -3,7 +3,7 @@ export PYTHONHASHSEED := 0
 
 .PHONY: all venv fetch build clean-data analysis ml test web
 
-all: fetch build clean-data analysis
+all: fetch build clean-data analysis ml
 
 venv:
 	uv venv --python 3.11 .venv
@@ -34,6 +34,9 @@ analysis:
 	cd analysis && ../$(PY) fieldflow.py
 	cd analysis && ../$(PY) network.py
 	cd analysis && ../$(PY) geography.py
+
+ml:
+	cd ml && ../$(PY) linkpred.py
 
 test:
 	$(PY) -m pytest -q tests
