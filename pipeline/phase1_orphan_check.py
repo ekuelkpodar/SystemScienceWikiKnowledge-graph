@@ -14,8 +14,14 @@ N, SEED = 300, 2
 
 def main():
     n = pd.read_parquet(ROOT / "data/processed/nodes.parquet")
-    d = dict(zip(n.qid, n.depth))
-    o = n[(n.depth > 0) & (n.doctoral_in_degree + n.doctoral_out_degree == 0)]
+    c_ = n[n.in_crawl]
+    d = dict(zip(c_.qid, c_.depth.astype(int)))
+    # degree over doctoral edges among ORIGINAL crawl members only (independent of the ancestry extension)
+    e = pd.read_parquet(ROOT / "data/processed/edges.parquet")
+    e = e[(e.edge_type == "doctoral") & e.advisor_qid.isin(d) & e.student_qid.isin(d)]
+    linked = set(e.advisor_qid) | set(e.student_qid)
+    n = n.assign(doc_linked_crawl=n.qid.isin(linked))
+    o = n[n.in_crawl & n.depth.gt(0).fillna(False) & ~n.doc_linked_crawl]
     s = o.sample(N, random_state=SEED).qid.tolist()
     c, explained = collections.Counter(), set()
     for b in batched(s, 100):
@@ -30,15 +36,15 @@ def main():
             if y in d and d[y] == d[x] - 1:
                 c[(r["p"]["value"].rsplit("/", 1)[-1], r["dir"]["value"])] += 1
                 explained.add(x)
-    seeds = n[n.depth == 0]
-    seeds_linked = ((seeds.doctoral_in_degree + seeds.doctoral_out_degree) > 0).sum()
+    seeds = n[n.depth.eq(0).fillna(False)]
+    seeds_linked = seeds.doc_linked_crawl.sum()
     lines = [
         "",
         "## Finding: the original crawl followed more than P184/P185",
         "",
         f"- Seeds with ≥1 P184/P185 edge inside the node set: **{seeds_linked:,} / {len(seeds):,}**",
         f"- Non-seed nodes with no P184/P185 edge inside the node set: **{len(o):,}** "
-        f"({len(o) / (n.depth > 0).sum() * 100:.1f}% of depth 1–4)",
+        f"({len(o) / n.depth.gt(0).fillna(False).sum() * 100:.1f}% of depth 1–4)",
         f"- Sample of {N} of them (random_state={SEED}): {len(explained)} link to a node exactly one "
         "depth closer to the seeds via another property. Statement counts by (property, direction):",
         "",

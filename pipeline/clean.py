@@ -25,17 +25,17 @@ REPORTS = ROOT / "reports"
 # Buckets in PRIORITY order: when a person has values in several buckets the
 # earliest one wins (specific/systems-adjacent before broad disciplines).
 BUCKETS = [
-    ("systems/complexity", r"system(s)? (theory|science|dynamics|thinking|engineer|analys|biology|ecology)|cybernetic|complex systems|complex adaptive|complexity (science|theory)|network science|chaos theory|self-organi|general systems|systems scientist|control theory|dynamical system"),
+    ("systems/complexity", r"system(s)? (theory|science|dynamics|thinking|engineer|analys|biology|ecology)|cybernetic|complex systems|complex adaptive|complexity (science|theory)|network scien|network theory|chaos theory|self-organi|general systems|systems scientist|control theory|dynamical system"),
     ("operations research", r"operations? research|management scien|industrial engineer|decision (science|theory|analysis)|mathematical optimi[sz]ation|optimi[sz]ation|logistics|supply chain|queu\w* theory|game theor|scheduling"),
     ("information science", r"information scien|library|librarian|bibliometric|scientometric|documentation|archiv|knowledge organi|information retrieval|information system"),
-    ("statistics", r"statistic|probabilit|biostatistic|stochastic|econometric|data analysis|actuar"),
+    ("statistics", r"statistic(?!al (physic|mechanic))|probabilit|biostatistic|stochastic|econometric|data analysis|actuar"),
     ("economics", r"econom|financ|business|accounting|management|marketing|entrepreneur"),
     ("biology/ecology", r"biolog|ecolog|genetics\b|geneticist|neuroscien|botan|zoolog|biochem|bioinformatic|evolutionary biolog|naturalist|microbio|physiolog|agronom|forestry|environmental scien"),
     ("medicine/health", r"medic|physician|epidemiolog|health|surgeon|nurs|pharmac|psychiatr|dentist|patholog"),
     ("chemistry", r"chemi"),
     ("computer science", r"comput|software|artificial intelligence|machine learning|programm|informatic|cryptograph|robotic|data scien|algorithm|human.computer|natural language processing|computer vision|database|cybersecurity|computer security|internet|information technology|information theory|data mining|deep learning|semantic web|visuali[sz]ation|knowledge representation|cryptolog|computational complexity|computation complexity|parameterized complexity|kolmogorov complexity"),
     ("physics", r"physic|astronom|astrophys|cosmolog|mechanics|optic|quantum|thermodynamic|fluid dynamics"),
-    ("engineering", r"engineer|electrotechni|electronic|telecommunication|signal processing|aerospace|aeronaut|architect"),
+    ("engineering", r"engineer|ingenieur|electrotechni|electronic|telecommunication|signal processing|aerospace|aeronaut|architect"),
     ("mathematics", r"mathemat|algebra|topolog|geometr|number theory|combinator|(mathematical|functional|numerical|real|complex|harmonic|fourier|stochastic) analysis|differential equation|graph theory|logician|mathematical logic|set theory|calculus|arithmetic|(group|function|representation|model|measure|potential|approximation|operator|ergodic|category|knot|lie) theory|lie group|lie algebra"),
     ("social sciences", r"sociolog|psycholog|politic|anthropolog|linguist|educat|pedagog|geograph|demograph|law|jurist|criminolog|communication|cognitive scien|social scien|ethnolog"),
     ("philosophy/humanities", r"philosoph|writer|poet|novel|histor|literar|literature|theolog|journalis|translat|music|essay|playwright|author|religio|classic|critic|editor|screen|film|painter|logic|ethics|epistemolog|aesthetic|philolog|romanist|composer|photograph|\bart\b|artist"),
@@ -61,18 +61,35 @@ def bucket_of(label: str) -> str | None:
     return "other"
 
 
+# Tie-break order when two buckets have the same number of values: the systems
+# fields this project is about first, then broad disciplines (mathematics before
+# physics, so e.g. Hilbert and Jacobi are not labelled physicists).
+TIE_PRIORITY = [
+    "systems/complexity", "operations research", "information science", "statistics", "economics",
+    "computer science", "mathematics", "physics", "chemistry", "biology/ecology", "medicine/health",
+    "engineering", "social sciences", "philosophy/humanities", "other",
+]
+
+
 def pick_bucket(labels) -> str | None:
-    found = {bucket_of(l) for l in labels} - {None}
-    if not found:
+    """Majority bucket over all labels (each label = one vote); ties by TIE_PRIORITY.
+    'other' only wins when nothing specific matched."""
+    votes = Counter(b for b in (bucket_of(l) for l in labels) if b is not None)
+    if not votes:
         return None
-    specific = found - {"other"}
+    specific = {b: v for b, v in votes.items() if b != "other"}
     if not specific:
         return "other"
-    return min(specific, key=BUCKET_NAMES.index)
+    best = max(specific.values())
+    return min((b for b, v in specific.items() if v == best), key=TIE_PRIORITY.index)
 
 
-PHD_RE = re.compile(r"Ph\.?\s?D\.?.*?\b(1[5-9]\d\d|20[0-2]\d)\b")
-DESC_FIELD_RE = re.compile(r"(Ph\.?\s?D|doctoral candidate|Wikimedia|^researcher$)", re.I)
+# doctorate formats used in Math Genealogy-derived descriptions: "Ph.D. <school> <year>",
+# "Dr. rer. nat. <school> <year>", "Dr.-Ing. …", "D.Sc.", "D.Phil.", "Sc.D.", "Docteur", …
+DEGREE = (r"(?:Ph\.?\s?D\.?|Ph\.|Dr\.(?:-Ing\.)?|D\.\s?Sc\.|Sc\.\s?D\.|D\.\s?Phil\.|Ed\.\s?D\.|Docteur|Doctorat\w*|"
+          r"Doctor\w*|Thèse|Dottorato|Candidate of Sciences)")
+PHD_RE = re.compile(DEGREE + r".*?\b(1[5-9]\d\d|20[0-2]\d)\b")
+DESC_FIELD_RE = re.compile(r"(" + DEGREE + r"|doctoral candidate|Wikimedia|^researcher$)", re.I)
 
 
 def norm_name(s: str) -> str:
@@ -148,13 +165,14 @@ def main():
     nodes["era_decade"] = (nodes.era_year // 10 * 10).astype("Int64")
 
     # --- primary field: P101 -> P106 -> description keywords
-    pf_101 = nodes.field_of_work_label.map(pick_bucket)
-    pf_106 = nodes.occupation_label.map(pick_bucket)
+    pf_101 = (nodes.field_of_work_label.map(list) + nodes.occupation_label.map(list)).map(pick_bucket)
+    pf_106 = pd.Series([None] * len(nodes), index=nodes.index, dtype=object)
     desc = nodes.description.fillna("")
-    pf_desc = desc.map(lambda d: None if (not d or DESC_FIELD_RE.search(d)) else pick_bucket([d]))
+    # description fallback: only a SPECIFIC field counts ("Turkish academic" -> unknown, not "other")
+    pf_desc = desc.map(lambda d: None if (not d or DESC_FIELD_RE.search(d)) else pick_bucket([d])).replace("other", None)
     nodes["primary_field"] = pf_101.fillna(pf_106).fillna(pf_desc).fillna("unknown")
     nodes["field_source"] = np.select(
-        [pf_101.notna(), pf_106.notna(), pf_desc.notna()], ["P101", "P106", "description"], "none"
+        [pf_101.notna(), pf_desc.notna()], ["P101+P106", "description"], "none"
     )
 
     # --- imputed field (for web colouring ONLY; never used in field-flow analysis)
@@ -225,15 +243,17 @@ def main():
         "",
         "## Dates",
         f"- Birth year present: {nodes.birth_year.notna().sum():,} ({nodes.birth_year.notna().mean() * 100:.1f}%)",
-        f"- PhD year parsed from description (\"Ph.D. <school> <year>\"): {nodes.phd_year.notna().sum():,} "
+        f"- PhD year parsed from description (\"Ph.D.|Dr.|Dr.-Ing.|D.Sc.|D.Phil.|… <school> <year>\"): {nodes.phd_year.notna().sum():,} "
         f"({nodes.phd_year.notna().mean() * 100:.1f}%)",
         f"- Nodes with both: {len(both):,}; median birth→PhD gap (18–70y window, n={len(gap_ok):,}): **{phd_gap} years**",
         f"- `era_year` = birth year, else PhD year − {phd_gap}: available for {nodes.era_year.notna().sum():,} nodes "
         f"({nodes.era_year.notna().mean() * 100:.1f}%); by source: {nodes.era_source.value_counts().to_dict()}",
         "",
         "## Primary field (analysis population, n=" + f"{len(pop):,})",
-        "Rule: first bucket in priority order matched by P101 field of work, else P106 occupation, else the English "
-        "description. Generic values (\"university teacher\", \"researcher\", …) are ignored. Unmatched → `unknown`.",
+        "Rule: every P101 field-of-work and P106 occupation value votes for the bucket its label matches; the "
+        "bucket with most votes wins, ties broken by a fixed order (systems fields, OR, information science, "
+        "statistics, economics, CS, mathematics, physics, …). No P101/P106 match → the English description; "
+        "generic values (\"university teacher\", \"researcher\", …) are ignored. Unmatched → `unknown`.",
         "",
         "| primary_field | people | % |",
         "|---|---:|---:|",

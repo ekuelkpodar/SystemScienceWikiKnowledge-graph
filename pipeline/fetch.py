@@ -225,5 +225,93 @@ def main(what="all"):
             save(fetch_labels(extra, ns="value_labels"), "value_labels_extra")
 
 
+def fetch_ancestry(max_rounds: int = 60):
+    """Upward closure: repeatedly fetch advisors (doctoral + informal) of people
+    outside the crawl until no new ancestors appear. Saves *_ext tables."""
+    crawl = set(seed_qids())
+    raw = pd.concat(
+        [pd.read_parquet(INTERIM / "edges_raw.parquet"), pd.read_parquet(INTERIM / "informal_edges_raw.parquet")]
+    )
+    known = set(crawl)
+    frontier = sorted(set(raw[raw.student_qid.isin(crawl)].advisor_qid) - known)
+    rows = []
+    rnd = 0
+    while frontier and rnd < max_rounds:
+        rnd += 1
+        known |= set(frontier)
+
+        def q(b):
+            return f"""SELECT ?x ?a ?p WHERE {{
+  VALUES ?x {{ {values(b)} }}
+  {{ ?x wdt:P184 ?a . BIND("P184" AS ?p) }} UNION {{ ?a wdt:P185 ?x . BIND("P185" AS ?p) }}
+  UNION {{ ?x wdt:P1066 ?a . BIND("P1066" AS ?p) }} UNION {{ ?a wdt:P802 ?x . BIND("P802" AS ?p) }}
+}}"""
+
+        def parse(bs):
+            return [
+                {"advisor_qid": qid_of(r, "a"), "student_qid": qid_of(r, "x"), "source_prop": r["p"]["value"]}
+                for r in bs
+                if r["a"]["type"] == "uri"
+            ]
+
+        new_rows = _loop(f"ancestry", sorted(frontier, key=lambda q: int(q[1:])), q, parse)
+        rows.extend(new_rows)
+        frontier = sorted({r["advisor_qid"] for r in new_rows if r["advisor_qid"].startswith("Q")} - known)
+        print(f"round {rnd}: +{len(new_rows)} edges, next frontier {len(frontier)}")
+    ext_nodes = sorted(known - crawl, key=lambda q: int(q[1:]))
+    print(f"ancestry extension: {len(ext_nodes)} people outside the crawl, {rnd} rounds")
+    e = save(rows, "ancestry_edges_raw")
+    pd.DataFrame({"qid": ext_nodes}).to_parquet(INTERIM / "ext_nodes.parquet", index=False)
+
+    save(fetch_humans(ext_nodes), "humans_ext")
+    save(fetch_claims(ext_nodes), "claims_ext")
+    lab = save(fetch_labels(ext_nodes), "labels_ext")
+    missing = sorted(set(ext_nodes) - set(lab.dropna(subset=["label"]).qid))
+    save(fetch_any_labels(missing), "anylabels_ext")
+    save(fetch_sitelinks(ext_nodes), "sitelinks_ext")
+    claims = pd.read_parquet(INTERIM / "claims_ext.parquet")
+    have = set(pd.read_parquet(INTERIM / "value_labels.parquet").qid)
+    vq = sorted(
+        {v for v in claims[claims.prop.isin(ITEM_PROPS)].value if isinstance(v, str) and v.startswith("Q")} - have,
+        key=lambda q: int(q[1:]),
+    )
+    save(fetch_labels(vq, ns="value_labels"), "value_labels_ext")
+    fetch_ext_inst_country()
+
+
+def fetch_ext_inst_country():
+    """Country (P17) of institutions that only ancestry-extension people attended/worked at."""
+    claims = pd.read_parquet(INTERIM / "claims_ext.parquet")
+    have = set(pd.read_parquet(INTERIM / "inst_country.parquet").qid)
+    base_inst = set(pd.read_parquet(INTERIM / "claims.parquet").query("prop in ['P108','P69']").value)
+    inst = sorted(
+        {v for v in claims[claims.prop.isin(["P108", "P69"])].value if isinstance(v, str) and v.startswith("Q")}
+        - have - base_inst,
+        key=lambda q: int(q[1:]),
+    )
+    rows = _loop(
+        "inst_country",
+        inst,
+        lambda b: f"SELECT ?x ?c WHERE {{ VALUES ?x {{ {values(b)} }} ?x wdt:P17 ?c }}",
+        lambda bs: [{"qid": qid_of(r, "x"), "country": qid_of(r, "c")} for r in bs],
+        batch=500,
+    )
+    ic = save(rows, "inst_country_ext")
+    known = set(pd.read_parquet(INTERIM / "value_labels.parquet").qid)
+    for extra in ("value_labels_extra", "value_labels_ext"):
+        p = INTERIM / f"{extra}.parquet"
+        if p.exists():
+            known |= set(pd.read_parquet(p).qid)
+    new = sorted(set(ic.country) - known, key=lambda q: int(q[1:])) if len(ic) else []
+    if new:
+        save(fetch_labels(new, ns="value_labels"), "value_labels_ext2")
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "ext_inst":
+        fetch_ext_inst_country()
+        sys.exit()
+    if len(sys.argv) > 1 and sys.argv[1] == "ancestry":
+        fetch_ancestry()
+        sys.exit()
     main(sys.argv[1] if len(sys.argv) > 1 else "all")
