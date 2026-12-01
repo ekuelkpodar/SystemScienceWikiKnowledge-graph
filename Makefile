@@ -1,9 +1,9 @@
 PY := .venv/bin/python
 export PYTHONHASHSEED := 0
 
-.PHONY: all venv fetch build clean-data analysis ml test web neo4j-up neo4j-load ask-examples api
+.PHONY: all venv fetch build clean-data analysis ml test web web-data neo4j-up neo4j-load ask-examples api
 
-all: fetch build clean-data analysis ml
+all: fetch build clean-data analysis ml web-data
 
 venv:
 	uv venv --python 3.11 .venv
@@ -37,6 +37,12 @@ analysis:
 
 ml:
 	cd ml && ../$(PY) linkpred.py
+
+web-data:
+	$(PY) pipeline/export_web.py
+
+web: web-data
+	cd web && npm ci && npm run build
 
 neo4j-up:
 	docker compose up -d

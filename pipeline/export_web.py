@@ -1,0 +1,130 @@
+"""Export compact data for the static web app (data/web/).
+
+graph.json   columnar node table + layout + edge index pairs (loaded once by the app)
+details/NN.json  per-person profile details, sharded by QID number (fetched on demand)
+
+Layout: igraph DrL on the undirected analysis population, seeded for reproducibility.
+"""
+from __future__ import annotations
+
+import json
+import random
+from collections import defaultdict
+from pathlib import Path
+
+import igraph as ig
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+PROC = ROOT / "data" / "processed"
+WEB = ROOT / "data" / "web"
+SHARDS = 64
+SEED = 42
+
+
+def nz(v, default=None):
+    if v is None or v is pd.NA or (isinstance(v, float) and np.isnan(v)):
+        return default
+    return v.item() if hasattr(v, "item") else v
+
+
+def main():
+    n = pd.read_parquet(PROC / "nodes_clean.parquet")
+    e = pd.read_parquet(PROC / "edges.parquet")
+    m = pd.read_parquet(PROC / "node_metrics.parquet")
+    nc = pd.read_parquet(PROC / "node_country.parquet")
+    vl = pd.read_parquet(PROC / "value_labels.parquet")
+    vmap = dict(zip(vl.qid, vl.label))
+    n = n.merge(m, on="qid", how="left").merge(nc, on="qid", how="left")
+    pop = n[n.in_genealogy].sort_values("qid", key=lambda s: s.str[1:].astype(int)).reset_index(drop=True)
+    idx = {q: i for i, q in enumerate(pop.qid)}
+    ee = e[e.advisor_qid.isin(idx) & e.student_qid.isin(idx)]
+
+    # ---- layout (cached: DrL takes ~75 s)
+    cache = PROC / f"layout_drl_s{SEED}_{len(pop)}_{len(ee)}.npy"
+    if cache.exists():
+        xy = np.load(cache)
+    else:
+        random.seed(SEED)
+        g = ig.Graph(n=len(pop), edges=[(idx[a], idx[b]) for a, b in zip(ee.advisor_qid, ee.student_qid)])
+        g = g.as_undirected().simplify()
+        xy = np.array(g.layout_drl().coords)
+        np.save(cache, xy)
+    xy = (xy - xy.mean(0)) / np.abs(xy).max() * 1000  # roughly [-1000, 1000]
+
+    fields = ["mathematics", "computer science", "statistics", "physics", "engineering", "economics",
+              "operations research", "systems/complexity", "information science", "biology/ecology",
+              "medicine/health", "chemistry", "social sciences", "philosophy/humanities", "other", "unknown"]
+    fid = {f: i for i, f in enumerate(fields)}
+    countries = pop.geo_country.dropna().value_counts().index.tolist()
+    cid = {c: i for i, c in enumerate(countries)}
+
+    def ints(series, default=-1):
+        return [int(nz(v, default)) for v in series]
+
+    graph = {
+        "fields": fields,
+        "countries": countries,
+        "n": len(pop),
+        "id": pop.qid.tolist(),
+        "name": pop["name"].tolist(),
+        "x": [round(float(v), 1) for v in xy[:, 0]],
+        "y": [round(float(v), 1) for v in xy[:, 1]],
+        "field": [fid[f] for f in pop.primary_field],
+        "fieldShown": [fid[f] for f in pop.primary_field_imputed],
+        "depth": ints(pop.depth),
+        "era": ints(pop.era_year, 0),
+        "country": [cid.get(c, -1) if isinstance(c, str) else -1 for c in pop.geo_country],
+        "school": ints(pop.community),
+        "desc": ints(pop.descendants, 0),
+        "seed": [1 if nz(d) == 0 else 0 for d in pop.depth],
+        "edges": [v for a, s in zip(ee.advisor_qid, ee.student_qid) for v in (idx[a], idx[s])],
+        "informal": [i for i, t in enumerate(ee.edge_type) if t == "informal"],
+    }
+    WEB.mkdir(parents=True, exist_ok=True)
+    (WEB / "graph.json").write_text(json.dumps(graph, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    # ---- per-person details, sharded
+    shards = defaultdict(dict)
+    for r in pop.itertuples(index=False):
+        shards[int(r.qid[1:]) % SHARDS][r.qid] = {
+            "description": nz(r.description),
+            "birth": nz(r.birth_year), "death": nz(r.death_year), "phd": nz(r.phd_year),
+            "eraSource": nz(r.era_source),
+            "fieldSource": r.field_source,
+            "fieldsRaw": sorted(set(r.field_of_work_label) | set(r.occupation_label))[:8],
+            "educatedAt": [vmap.get(q, q) for q in r.educated_at][:6],
+            "employer": [vmap.get(q, q) for q in r.employer][:6],
+            "country": nz(r.geo_country),
+            "wikipedia": nz(r.enwiki) or nz(r.wiki),
+            "mgp": list(r.mgp_id)[:2],
+            "awards": [vmap.get(q, q) for q in r.award][:5],
+            "inCrawl": bool(r.in_crawl),
+            "mergeCandidate": bool(r.merge_candidate),
+            "pagerank": nz(r.pagerank),
+        }
+        rec = shards[int(r.qid[1:]) % SHARDS][r.qid]
+        for k in [k for k, v in rec.items() if v in (None, [], False, "none")]:
+            del rec[k]  # omit empty values to keep shards small
+    (WEB / "details").mkdir(exist_ok=True)
+    for k in range(SHARDS):
+        (WEB / "details" / f"{k:02d}.json").write_text(
+            json.dumps(shards.get(k, {}), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    # ---- summary numbers for the About page (all traceable to reports/)
+    summary = {
+        "nodes_total": int(len(n)), "people_in_genealogy": int(len(pop)), "edges": int(len(ee)),
+        "seeds_total": int(n.depth.eq(0).fillna(False).sum()),
+        "seeds_in_genealogy": int(pop.depth.eq(0).fillna(False).sum()),
+        "ancestors_added": int((~n.in_crawl).sum()),
+        "field_known_share": float((pop.primary_field != "unknown").mean()),
+    }
+    (WEB / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    size = (WEB / "graph.json").stat().st_size
+    print(f"graph.json {size / 1e6:.1f} MB, {len(pop):,} nodes, {len(ee):,} edges; details in {SHARDS} shards")
+    print(summary)
+
+
+if __name__ == "__main__":
+    main()
