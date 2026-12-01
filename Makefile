@@ -1,7 +1,7 @@
 PY := .venv/bin/python
 export PYTHONHASHSEED := 0
 
-.PHONY: all venv fetch build clean-data analysis ml test web
+.PHONY: all venv fetch build clean-data analysis ml test web neo4j-up neo4j-load ask-examples api
 
 all: fetch build clean-data analysis ml
 
@@ -37,6 +37,18 @@ analysis:
 
 ml:
 	cd ml && ../$(PY) linkpred.py
+
+neo4j-up:
+	docker compose up -d
+
+neo4j-load:
+	$(PY) graphrag/load_neo4j.py
+
+ask-examples:
+	$(PY) graphrag/examples.py
+
+api:
+	.venv/bin/uvicorn graphrag.api:app --port 8000
 
 test:
 	$(PY) -m pytest -q tests

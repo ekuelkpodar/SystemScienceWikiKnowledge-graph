@@ -1,0 +1,1601 @@
+[
+ {
+  "id": 1,
+  "question": "How is Howard T. Odum academically related to Dimitris Bertsimas?",
+  "cypher": "MATCH (a:Person {qid: 'Q979486'}), (b:Person {qid: 'Q23302720'})\nOPTIONAL MATCH p = shortestPath((a)-[:ADVISED*..40]-(b))\nOPTIONAL MATCH (anc:Person)-[:ADVISED*1..30]->(a)\nRETURN a.name AS a_name, a.qid AS a_qid, b.name AS b_name, b.qid AS b_qid, p,\n       collect(DISTINCT {qid: anc.qid, name: anc.name}) AS odum_ancestors\nLIMIT 100",
+  "explanation": "Undirected shortest advisor path between the two, plus Odum's recorded ancestors.",
+  "row_count": 1,
+  "rows": [
+   {
+    "a_name": "Howard T. Odum",
+    "a_qid": "Q979486",
+    "b_name": "Dimitris Bertsimas",
+    "b_qid": "Q23302720",
+    "p": null,
+    "odum_ancestors": [
+     {
+      "name": "G. Evelyn Hutchinson",
+      "qid": "Q302752"
+     }
+    ]
+   }
+  ],
+  "answer": "The data contains no advisor–student path between Howard T. Odum (Q979486) and Dimitris Bertsimas (Q23302720). Odum's recorded ancestors are only: G. Evelyn Hutchinson (Q302752); the chain stops there because Wikidata records no further advisor, so his lineage is not connected to the main genealogy. This is a coverage gap, not evidence that no connection exists.",
+  "source": "Reference Cypher written by hand; answer generated deterministically from the query results (no language model involved)."
+ },
+ {
+  "id": 2,
+  "question": "Who are the academic ancestors of Albert-László Barabási?",
+  "cypher": "MATCH p = (anc:Person)-[:ADVISED*1..30]->(b:Person {qid: 'Q725467'})\nRETURN anc.qid AS qid, anc.name AS name, min(length(p)) AS generations\nORDER BY generations LIMIT 30",
+  "explanation": "Every person upstream of Barabási through advisor links, with the number of generations.",
+  "row_count": 30,
+  "rows": [
+   {
+    "qid": "Q870027",
+    "name": "H. Eugene Stanley",
+    "generations": 1
+   },
+   {
+    "qid": "Q102077554",
+    "name": "Thomas Abraham Kaplan",
+    "generations": 2
+   },
+   {
+    "qid": "Q193655",
+    "name": "John Hasbrouck Van Vleck",
+    "generations": 2
+   },
+   {
+    "qid": "Q685144",
+    "name": "Edwin C. Kemble",
+    "generations": 3
+   },
+   {
+    "qid": "Q1608008",
+    "name": "Herbert Callen",
+    "generations": 3
+   },
+   {
+    "qid": "Q898191",
+    "name": "László Tisza",
+    "generations": 4
+   },
+   {
+    "qid": "Q172118",
+    "name": "Percy Williams Bridgman",
+    "generations": 4
+   },
+   {
+    "qid": "Q1226268",
+    "name": "Rudolf Ortvay",
+    "generations": 5
+   },
+   {
+    "qid": "Q6733",
+    "name": "Edward Teller",
+    "generations": 5
+   },
+   {
+    "qid": "Q709821",
+    "name": "Wallace Clement Sabine",
+    "generations": 5
+   },
+   {
+    "qid": "Q133267",
+    "name": "Lev Landau",
+    "generations": 5
+   },
+   {
+    "qid": "Q40904",
+    "name": "Werner Heisenberg",
+    "generations": 6
+   },
+   {
+    "qid": "Q61201",
+    "name": "Friedrich Hund",
+    "generations": 6
+   },
+   {
+    "qid": "Q7085",
+    "name": "Niels Bohr",
+    "generations": 6
+   },
+   {
+    "qid": "Q21191691",
+    "name": "John Trowbridge",
+    "generations": 6
+   },
+   {
+    "qid": "Q331067",
+    "name": "Abram Ioffe",
+    "generations": 6
+   },
+   {
+    "qid": "Q326390",
+    "name": "Christian Christiansen",
+    "generations": 7
+   },
+   {
+    "qid": "Q47285",
+    "name": "Joseph John Thomson",
+    "generations": 7
+   },
+   {
+    "qid": "Q9123",
+    "name": "Ernest Rutherford",
+    "generations": 7
+   },
+   {
+    "qid": "Q77078",
+    "name": "Arnold Sommerfeld",
+    "generations": 7
+   },
+   {
+    "qid": "Q58978",
+    "name": "Max Born",
+    "generations": 7
+   },
+   {
+    "qid": "Q35149",
+    "name": "Wilhelm Röntgen",
+    "generations": 7
+   },
+   {
+    "qid": "Q6285034",
+    "name": "Joseph Lovering",
+    "generations": 7
+   },
+   {
+    "qid": "Q15989825",
+    "name": "Thomas Barker",
+    "generations": 8
+   },
+   {
+    "qid": "Q323267",
+    "name": "Osborne Reynolds",
+    "generations": 8
+   },
+   {
+    "qid": "Q83297",
+    "name": "John William Strutt",
+    "generations": 8
+   },
+   {
+    "qid": "Q4720367",
+    "name": "Alexander William Bickerton",
+    "generations": 8
+   },
+   {
+    "qid": "Q77203",
+    "name": "Ferdinand von Lindemann",
+    "generations": 8
+   },
+   {
+    "qid": "Q57564",
+    "name": "Carl David Tolmé Runge",
+    "generations": 8
+   },
+   {
+    "qid": "Q467611",
+    "name": "Benjamin Peirce",
+    "generations": 8
+   }
+  ],
+  "answer": "Recorded academic ancestors, nearest first: H. Eugene Stanley (Q870027) — 1 generation(s) up; Thomas Abraham Kaplan (Q102077554) — 2 generation(s) up; John Hasbrouck Van Vleck (Q193655) — 2 generation(s) up; Edwin C. Kemble (Q685144) — 3 generation(s) up; Herbert Callen (Q1608008) — 3 generation(s) up; László Tisza (Q898191) — 4 generation(s) up; Percy Williams Bridgman (Q172118) — 4 generation(s) up; Rudolf Ortvay (Q1226268) — 5 generation(s) up; Edward Teller (Q6733) — 5 generation(s) up; Wallace Clement Sabine (Q709821) — 5 generation(s) up; Lev Landau (Q133267) — 5 generation(s) up; Werner Heisenberg (Q40904) — 6 generation(s) up; Friedrich Hund (Q61201) — 6 generation(s) up; Niels Bohr (Q7085) — 6 generation(s) up; John Trowbridge (Q21191691) — 6 generation(s) up; Abram Ioffe (Q331067) — 6 generation(s) up; Christian Christiansen (Q326390) — 7 generation(s) up; Joseph John Thomson (Q47285) — 7 generation(s) up; Ernest Rutherford (Q9123) — 7 generation(s) up; Arnold Sommerfeld (Q77078) — 7 generation(s) up; Max Born (Q58978) — 7 generation(s) up; Wilhelm Röntgen (Q35149) — 7 generation(s) up; Joseph Lovering (Q6285034) — 7 generation(s) up; Thomas Barker (Q15989825) — 8 generation(s) up; Osborne Reynolds (Q323267) — 8 generation(s) up; John William Strutt (Q83297) — 8 generation(s) up; Alexander William Bickerton (Q4720367) — 8 generation(s) up; Ferdinand von Lindemann (Q77203) — 8 generation(s) up; Carl David Tolmé Runge (Q57564) — 8 generation(s) up; Benjamin Peirce (Q467611) — 8 generation(s) up.",
+  "source": "Reference Cypher written by hand; answer generated deterministically from the query results (no language model involved)."
+ },
+ {
+  "id": 3,
+  "question": "Which advisors have the most doctoral students in the dataset?",
+  "cypher": "MATCH (a:Person)-[:ADVISED {edge_type: 'doctoral'}]->(s:Person)\nRETURN a.qid AS qid, a.name AS name, a.field AS field, count(s) AS students\nORDER BY students DESC LIMIT 10",
+  "explanation": "Counts outgoing doctoral advisor links per person.",
+  "row_count": 10,
+  "rows": [
+   {
+    "qid": "Q16731109",
+    "name": "C.-C. Jay Kuo",
+    "field": "computer science",
+    "students": 149
+   },
+   {
+    "qid": "Q7161092",
+    "name": "Pekka Neittaanmäki",
+    "field": "computer science",
+    "students": 110
+   },
+   {
+    "qid": "Q4756251",
+    "name": "Andrew B. Whinston",
+    "field": "economics",
+    "students": 106
+   },
+   {
+    "qid": "Q4298015",
+    "name": "Alexander Mihalev",
+    "field": "mathematics",
+    "students": 100
+   },
+   {
+    "qid": "Q92288",
+    "name": "Willi Jäger",
+    "field": "mathematics",
+    "students": 99
+   },
+   {
+    "qid": "Q92692",
+    "name": "Rudi Studer",
+    "field": "computer science",
+    "students": 89
+   },
+   {
+    "qid": "Q90313",
+    "name": "Kurt Mehlhorn",
+    "field": "computer science",
+    "students": 85
+   },
+   {
+    "qid": "Q153224",
+    "name": "Andrey Kolmogorov",
+    "field": "mathematics",
+    "students": 83
+   },
+   {
+    "qid": "Q18738824",
+    "name": "David Moursund",
+    "field": "computer science",
+    "students": 82
+   },
+   {
+    "qid": "Q61089673",
+    "name": "Bart De Moor",
+    "field": "computer science",
+    "students": 81
+   }
+  ],
+  "answer": "Advisors with the most doctoral students recorded in this graph: C.-C. Jay Kuo (Q16731109): 149; Pekka Neittaanmäki (Q7161092): 110; Andrew B. Whinston (Q4756251): 106; Alexander Mihalev (Q4298015): 100; Willi Jäger (Q92288): 99; Rudi Studer (Q92692): 89; Kurt Mehlhorn (Q90313): 85; Andrey Kolmogorov (Q153224): 83; David Moursund (Q18738824): 82; Bart De Moor (Q61089673): 81. Counts include only students who are themselves in the dataset.",
+  "source": "Reference Cypher written by hand; answer generated deterministically from the query results (no language model involved)."
+ },
+ {
+  "id": 4,
+  "question": "Who did George Dantzig advise, and in which fields?",
+  "cypher": "MATCH (:Person {qid: 'Q337040'})-[:ADVISED]->(s:Person)\nRETURN s.qid AS qid, s.name AS name, s.field AS field, s.phd_year AS phd_year\nORDER BY phd_year LIMIT 100",
+  "explanation": "Lists Dantzig's recorded students with their fields.",
+  "row_count": 53,
+  "rows": [
+   {
+    "qid": "Q102189083",
+    "name": "Samirendra Mohan Sinha",
+    "field": "unknown",
+    "phd_year": 1963
+   },
+   {
+    "qid": "Q102266742",
+    "name": "Earl Jennings Bell, Jr.",
+    "field": "unknown",
+    "phd_year": 1965
+   },
+   {
+    "qid": "Q102266768",
+    "name": "Richard Dietrich Wollmer",
+    "field": "unknown",
+    "phd_year": 1965
+   },
+   {
+    "qid": "Q102266746",
+    "name": "Mostafa Mohamed Nabih El Agizy",
+    "field": "unknown",
+    "phd_year": 1965
+   },
+   {
+    "qid": "Q102266761",
+    "name": "Paul Rech",
+    "field": "unknown",
+    "phd_year": 1965
+   },
+   {
+    "qid": "Q102123453",
+    "name": "Richard Van Slyke",
+    "field": "unknown",
+    "phd_year": 1965
+   },
+   {
+    "qid": "Q102266751",
+    "name": "Stepan Karamardian",
+    "field": "mathematics",
+    "phd_year": 1966
+   },
+   {
+    "qid": "Q102406709",
+    "name": "Michel Sakarovitch",
+    "field": "unknown",
+    "phd_year": 1966
+   },
+   {
+    "qid": "Q103310676",
+    "name": "Romesh Saigal",
+    "field": "unknown",
+    "phd_year": 1968
+   },
+   {
+    "qid": "Q102190192",
+    "name": "B. Curtis Eaves",
+    "field": "operations research",
+    "phd_year": 1969
+   },
+   {
+    "qid": "Q102266757",
+    "name": "Vincent John Nicholson",
+    "field": "unknown",
+    "phd_year": 1970
+   },
+   {
+    "qid": "Q102266743",
+    "name": "James Harold Bigelow",
+    "field": "unknown",
+    "phd_year": 1970
+   },
+   {
+    "qid": "Q102119954",
+    "name": "Ilan Adler",
+    "field": "unknown",
+    "phd_year": 1971
+   },
+   {
+    "qid": "Q102266759",
+    "name": "John Charles Pisa",
+    "field": "unknown",
+    "phd_year": 1972
+   },
+   {
+    "qid": "Q102266765",
+    "name": "Carlos Winkler-Piwenka",
+    "field": "unknown",
+    "phd_year": 1974
+   },
+   {
+    "qid": "Q102266553",
+    "name": "Muhamed Aganagic",
+    "field": "unknown",
+    "phd_year": 1978
+   },
+   {
+    "qid": "Q102266758",
+    "name": "André François Perold",
+    "field": "unknown",
+    "phd_year": 1979
+   },
+   {
+    "qid": "Q102200806",
+    "name": "Ronald Edward Davis",
+    "field": "unknown",
+    "phd_year": 1980
+   },
+   {
+    "qid": "Q102266750",
+    "name": "Peter Lawrence Jackson",
+    "field": "mathematics",
+    "phd_year": 1980
+   },
+   {
+    "qid": "Q102266764",
+    "name": "Mukund Narain Thapa",
+    "field": "unknown",
+    "phd_year": 1980
+   },
+   {
+    "qid": "Q102122536",
+    "name": "Craig Aaron Tovey",
+    "field": "operations research",
+    "phd_year": 1981
+   },
+   {
+    "qid": "Q102121450",
+    "name": "John Roberts Birge",
+    "field": "mathematics",
+    "phd_year": 1981
+   },
+   {
+    "qid": "Q102266745",
+    "name": "Gregory Chase Dobson",
+    "field": "unknown",
+    "phd_year": 1981
+   },
+   {
+    "qid": "Q102266739",
+    "name": "Philip Gager Abrahamson",
+    "field": "unknown",
+    "phd_year": 1983
+   },
+   {
+    "qid": "Q102266766",
+    "name": "Robert James Wittrock",
+    "field": "unknown",
+    "phd_year": 1983
+   },
+   {
+    "qid": "Q102266762",
+    "name": "Dan Martin Scott",
+    "field": "unknown",
+    "phd_year": 1985
+   },
+   {
+    "qid": "Q102266752",
+    "name": "Edward Seymour Klotz",
+    "field": "unknown",
+    "phd_year": 1988
+   },
+   {
+    "qid": "Q102266763",
+    "name": "John Charles Stone",
+    "field": "unknown",
+    "phd_year": 1988
+   },
+   {
+    "qid": "Q102266744",
+    "name": "Pierre F. De Mazancourt",
+    "field": "unknown",
+    "phd_year": 1989
+   },
+   {
+    "qid": "Q102266747",
+    "name": "Robert Entriken",
+    "field": "unknown",
+    "phd_year": 1989
+   },
+   {
+    "qid": "Q102266749",
+    "name": "Hui Hu",
+    "field": "unknown",
+    "phd_year": 1989
+   },
+   {
+    "qid": "Q102194656",
+    "name": "Stephanie Ann Leichner",
+    "field": "unknown",
+    "phd_year": 1991
+   },
+   {
+    "qid": "Q102164896",
+    "name": "David Paul Morton",
+    "field": "unknown",
+    "phd_year": 1993
+   },
+   {
+    "qid": "Q102266754",
+    "name": "Alamuru Syamagopala Krishna",
+    "field": "unknown",
+    "phd_year": 1994
+   },
+   {
+    "qid": "Q102266740",
+    "name": "Jeffrey Minoru Adachi",
+    "field": "unknown",
+    "phd_year": 1996
+   },
+   {
+    "qid": "Q102194029",
+    "name": "Chang Yu",
+    "field": "unknown",
+    "phd_year": 1996
+   },
+   {
+    "qid": "Q102266760",
+    "name": "Mark Q. Prindiville",
+    "field": "unknown",
+    "phd_year": 1996
+   },
+   {
+    "qid": "Q7358391",
+    "name": "Roger J-B Wets",
+    "field": "statistics",
+    "phd_year": null
+   },
+   {
+    "qid": "Q7344463",
+    "name": "Robert Fourer",
+    "field": "operations research",
+    "phd_year": null
+   },
+   {
+    "qid": "Q5386755",
+    "name": "Eric Horvitz",
+    "field": "computer science",
+    "phd_year": null
+   },
+   {
+    "qid": "Q59750208",
+    "name": "Kurt M. Anstreicher",
+    "field": "computer science",
+    "phd_year": null
+   },
+   {
+    "qid": "Q8053769",
+    "name": "Yinyu Ye",
+    "field": "operations research",
+    "phd_year": null
+   },
+   {
+    "qid": "Q7791645",
+    "name": "Thomas L. Magnanti",
+    "field": "mathematics",
+    "phd_year": null
+   },
+   {
+    "qid": "Q18350805",
+    "name": "Alan Tucker",
+    "field": "mathematics",
+    "phd_year": null
+   },
+   {
+    "qid": "Q11377437",
+    "name": "Hiroshi Konno",
+    "field": "mathematics",
+    "phd_year": null
+   },
+   {
+    "qid": "Q102195430",
+    "name": "Saul Irving Gass",
+    "field": "operations research",
+    "phd_year": null
+   },
+   {
+    "qid": "Q59748148",
+    "name": "Robert H. Leary",
+    "field": "unknown",
+    "phd_year": null
+   },
+   {
+    "qid": "Q60058407",
+    "name": "Irvin Lustig",
+    "field": "unknown",
+    "phd_year": null
+   },
+   {
+    "qid": "Q15842363",
+    "name": "Richard Cottle",
+    "field": "mathematics",
+    "phd_year": null
+   },
+   {
+    "qid": "Q102266756",
+    "name": "Steven F. Maier",
+    "field": "other",
+    "phd_year": null
+   }
+  ],
+  "answer": "53 students of George Dantzig (Q337040) are recorded. By field: unknown: 34 (e.g. Samirendra Mohan Sinha (Q102189083), Earl Jennings Bell, Jr. (Q102266742), Richard Dietrich Wollmer (Q102266768)) | mathematics: 9 (e.g. Stepan Karamardian (Q102266751), Peter Lawrence Jackson (Q102266750), John Roberts Birge (Q102121450)) | operations research: 6 (e.g. B. Curtis Eaves (Q102190192), Craig Aaron Tovey (Q102122536), Robert Fourer (Q7344463)) | computer science: 2 (e.g. Eric Horvitz (Q5386755), Kurt M. Anstreicher (Q59750208)) | statistics: 1 (e.g. Roger J-B Wets (Q7358391)) | other: 1 (e.g. Steven F. Maier (Q102266756))",
+  "source": "Reference Cypher written by hand; answer generated deterministically from the query results (no language model involved)."
+ },
+ {
+  "id": 5,
+  "question": "How many systems-science seeds descend from Felix Klein?",
+  "cypher": "MATCH (k:Person {qid: 'Q76641'}), (s:Person {is_seed: true})\nMATCH p = shortestPath((k)-[:ADVISED*..30]->(s))\nWITH s ORDER BY s.pagerank DESC\nRETURN count(s) AS seeds, collect({qid: s.qid, name: s.name})[0..8] AS examples\nLIMIT 100",
+  "explanation": "Seeds reachable downward from Klein through advisor links.",
+  "row_count": 1,
+  "rows": [
+   {
+    "seeds": 143,
+    "examples": [
+     {
+      "name": "Friedrich L. Bauer",
+      "qid": "Q68604"
+     },
+     {
+      "name": "Marcel F. Neuts",
+      "qid": "Q102086824"
+     },
+     {
+      "name": "Robert L. Smith",
+      "qid": "Q117032188"
+     },
+     {
+      "name": "Otto Spaniol",
+      "qid": "Q15428297"
+     },
+     {
+      "name": "Hans Georg Bock",
+      "qid": "Q78399"
+     },
+     {
+      "name": "Ramaswamy Chandrasekaran",
+      "qid": "Q102214306"
+     },
+     {
+      "name": "James H. McClellan",
+      "qid": "Q6135226"
+     },
+     {
+      "name": "Heidrun Schumann",
+      "qid": "Q102427362"
+     }
+    ]
+   }
+  ],
+  "answer": "143 systems-science seed scholars descend from Felix Klein (Q76641) through recorded advisor chains, e.g. Friedrich L. Bauer (Q68604), Marcel F. Neuts (Q102086824), Robert L. Smith (Q117032188), Otto Spaniol (Q15428297), Hans Georg Bock (Q78399), Ramaswamy Chandrasekaran (Q102214306), James H. McClellan (Q6135226), Heidrun Schumann (Q102427362).",
+  "source": "Reference Cypher written by hand; answer generated deterministically from the query results (no language model involved)."
+ },
+ {
+  "id": 6,
+  "question": "What is the shortest advisor chain from Carl Friedrich Gauss to a systems-science seed?",
+  "cypher": "MATCH (g:Person {qid: 'Q6722'}), (s:Person {is_seed: true})\nMATCH p = shortestPath((g)-[:ADVISED*..30]->(s))\nRETURN s.qid AS qid, s.name AS name, length(p) AS generations, p\nORDER BY generations, name LIMIT 5",
+  "explanation": "Directed shortest paths from Gauss to every reachable seed, shortest first.",
+  "row_count": 5,
+  "rows": [
+   {
+    "qid": "Q68604",
+    "name": "Friedrich L. Bauer",
+    "generations": 6,
+    "p": {
+     "nodes": [
+      {
+       "qid": "Q6722",
+       "name": "Carl Friedrich Gauss",
+       "birth_year": 1777,
+       "death_year": 1855,
+       "field": "physics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q57294",
+       "name": "Johann Franz Encke",
+       "birth_year": 1791,
+       "death_year": 1865,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q76410",
+       "name": "Leopold Kronecker",
+       "birth_year": 1823,
+       "death_year": 1891,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q57246",
+       "name": "Hermann Minkowski",
+       "birth_year": 1864,
+       "death_year": 1909,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q65332",
+       "name": "Konstantinos Carathéodory",
+       "birth_year": 1873,
+       "death_year": 1950,
+       "field": "mathematics",
+       "country": "Turkey",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q16739372",
+       "name": "Georg Aumann",
+       "birth_year": 1906,
+       "death_year": 1980,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q68604",
+       "name": "Friedrich L. Bauer",
+       "birth_year": 1924,
+       "death_year": 2015,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": true,
+       "labels": [
+        "Person"
+       ]
+      }
+     ],
+     "hops": [
+      {
+       "advisor": "Q6722",
+       "student": "Q57294",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q57294",
+       "student": "Q76410",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q76410",
+       "student": "Q57246",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q57246",
+       "student": "Q65332",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q65332",
+       "student": "Q16739372",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q16739372",
+       "student": "Q68604",
+       "type": "ADVISED"
+      }
+     ]
+    }
+   },
+   {
+    "qid": "Q94761440",
+    "name": "Hasso Freiherr von Falkenhausen",
+    "generations": 6,
+    "p": {
+     "nodes": [
+      {
+       "qid": "Q6722",
+       "name": "Carl Friedrich Gauss",
+       "birth_year": 1777,
+       "death_year": 1855,
+       "field": "physics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q42299",
+       "name": "Bernhard Riemann",
+       "birth_year": 1826,
+       "death_year": 1866,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q694077",
+       "name": "Carl Anton Bjerknes",
+       "birth_year": 1825,
+       "death_year": 1903,
+       "field": "mathematics",
+       "country": "Norway",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q30769",
+       "name": "Sophus Lie",
+       "birth_year": 1842,
+       "death_year": 1899,
+       "field": "mathematics",
+       "country": "Norway",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q84785",
+       "name": "Gerhard Kowalewski",
+       "birth_year": 1876,
+       "death_year": 1950,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q103224",
+       "name": "Alwin Walther",
+       "birth_year": 1898,
+       "death_year": 1967,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q94761440",
+       "name": "Hasso Freiherr von Falkenhausen",
+       "phd_year": 1966,
+       "field": "operations research",
+       "country": "Germany",
+       "is_seed": true,
+       "labels": [
+        "Person"
+       ]
+      }
+     ],
+     "hops": [
+      {
+       "advisor": "Q6722",
+       "student": "Q42299",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q42299",
+       "student": "Q694077",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q694077",
+       "student": "Q30769",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q30769",
+       "student": "Q84785",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q84785",
+       "student": "Q103224",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q103224",
+       "student": "Q94761440",
+       "type": "ADVISED"
+      }
+     ]
+    }
+   },
+   {
+    "qid": "Q102427362",
+    "name": "Heidrun Schumann",
+    "generations": 6,
+    "p": {
+     "nodes": [
+      {
+       "qid": "Q6722",
+       "name": "Carl Friedrich Gauss",
+       "birth_year": 1777,
+       "death_year": 1855,
+       "field": "physics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q57294",
+       "name": "Johann Franz Encke",
+       "birth_year": 1791,
+       "death_year": 1865,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q76410",
+       "name": "Leopold Kronecker",
+       "birth_year": 1823,
+       "death_year": 1891,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q72104",
+       "name": "Ludwig Schlesinger",
+       "birth_year": 1864,
+       "death_year": 1933,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q109077",
+       "name": "Wilhelm Kämmerer",
+       "birth_year": 1905,
+       "death_year": 1994,
+       "field": "computer science",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q1229011",
+       "name": "Karl-Heinz Werler",
+       "birth_year": 1932,
+       "death_year": 1997,
+       "field": "computer science",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q102427362",
+       "name": "Heidrun Schumann",
+       "birth_year": 1954,
+       "field": "computer science",
+       "country": "Germany",
+       "is_seed": true,
+       "labels": [
+        "Person"
+       ]
+      }
+     ],
+     "hops": [
+      {
+       "advisor": "Q6722",
+       "student": "Q57294",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q57294",
+       "student": "Q76410",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q76410",
+       "student": "Q72104",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q72104",
+       "student": "Q109077",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q109077",
+       "student": "Q1229011",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q1229011",
+       "student": "Q102427362",
+       "type": "ADVISED"
+      }
+     ]
+    }
+   },
+   {
+    "qid": "Q125651",
+    "name": "Ambros Speiser",
+    "generations": 7,
+    "p": {
+     "nodes": [
+      {
+       "qid": "Q6722",
+       "name": "Carl Friedrich Gauss",
+       "birth_year": 1777,
+       "death_year": 1855,
+       "field": "physics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q72995",
+       "name": "Christian Ludwig Gerling",
+       "birth_year": 1788,
+       "death_year": 1864,
+       "field": "physics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q57561",
+       "name": "Julius Plücker",
+       "birth_year": 1801,
+       "death_year": 1868,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q76641",
+       "name": "Felix Klein",
+       "birth_year": 1849,
+       "death_year": 1925,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q65202",
+       "name": "Ludwig Bieberbach",
+       "birth_year": 1886,
+       "death_year": 1982,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q78448",
+       "name": "Heinz Hopf",
+       "birth_year": 1894,
+       "death_year": 1971,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q122724",
+       "name": "Eduard L. Stiefel",
+       "birth_year": 1909,
+       "death_year": 1978,
+       "field": "mathematics",
+       "country": "Switzerland",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q125651",
+       "name": "Ambros Speiser",
+       "birth_year": 1922,
+       "death_year": 2003,
+       "field": "computer science",
+       "country": "Switzerland",
+       "is_seed": true,
+       "labels": [
+        "Person"
+       ]
+      }
+     ],
+     "hops": [
+      {
+       "advisor": "Q6722",
+       "student": "Q72995",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q72995",
+       "student": "Q57561",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q57561",
+       "student": "Q76641",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q76641",
+       "student": "Q65202",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q65202",
+       "student": "Q78448",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q78448",
+       "student": "Q122724",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q122724",
+       "student": "Q125651",
+       "type": "ADVISED"
+      }
+     ]
+    }
+   },
+   {
+    "qid": "Q57903385",
+    "name": "Christian Tominski",
+    "generations": 7,
+    "p": {
+     "nodes": [
+      {
+       "qid": "Q6722",
+       "name": "Carl Friedrich Gauss",
+       "birth_year": 1777,
+       "death_year": 1855,
+       "field": "physics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q57294",
+       "name": "Johann Franz Encke",
+       "birth_year": 1791,
+       "death_year": 1865,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q76410",
+       "name": "Leopold Kronecker",
+       "birth_year": 1823,
+       "death_year": 1891,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q72104",
+       "name": "Ludwig Schlesinger",
+       "birth_year": 1864,
+       "death_year": 1933,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q109077",
+       "name": "Wilhelm Kämmerer",
+       "birth_year": 1905,
+       "death_year": 1994,
+       "field": "computer science",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q1229011",
+       "name": "Karl-Heinz Werler",
+       "birth_year": 1932,
+       "death_year": 1997,
+       "field": "computer science",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q102427362",
+       "name": "Heidrun Schumann",
+       "birth_year": 1954,
+       "field": "computer science",
+       "country": "Germany",
+       "is_seed": true,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q57903385",
+       "name": "Christian Tominski",
+       "birth_year": 1977,
+       "field": "computer science",
+       "country": "Germany",
+       "is_seed": true,
+       "labels": [
+        "Person"
+       ]
+      }
+     ],
+     "hops": [
+      {
+       "advisor": "Q6722",
+       "student": "Q57294",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q57294",
+       "student": "Q76410",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q76410",
+       "student": "Q72104",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q72104",
+       "student": "Q109077",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q109077",
+       "student": "Q1229011",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q1229011",
+       "student": "Q102427362",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q102427362",
+       "student": "Q57903385",
+       "type": "ADVISED"
+      }
+     ]
+    }
+   }
+  ],
+  "answer": "The shortest recorded chain from Carl Friedrich Gauss (Q6722) to a systems-science seed has 6 generations: Carl Friedrich Gauss (Q6722), who advised Johann Franz Encke (Q57294), who advised Leopold Kronecker (Q76410), who advised Hermann Minkowski (Q57246), who advised Konstantinos Carathéodory (Q65332), who advised Georg Aumann (Q16739372), who advised Friedrich L. Bauer (Q68604).",
+  "source": "Reference Cypher written by hand; answer generated deterministically from the query results (no language model involved)."
+ },
+ {
+  "id": 7,
+  "question": "Which institutions trained the most operations researchers?",
+  "cypher": "MATCH (p:Person {field: 'operations research'})-[:EDUCATED_AT]->(i:Institution)\nRETURN i.qid AS qid, i.name AS institution, count(DISTINCT p) AS people\nORDER BY people DESC LIMIT 10",
+  "explanation": "Counts people whose primary field is operations research by educated-at institution.",
+  "row_count": 10,
+  "rows": [
+   {
+    "qid": "Q41506",
+    "institution": "Stanford University",
+    "people": 47
+   },
+   {
+    "qid": "Q49108",
+    "institution": "Massachusetts Institute of Technology",
+    "people": 40
+   },
+   {
+    "qid": "Q219563",
+    "institution": "University of Washington",
+    "people": 33
+   },
+   {
+    "qid": "Q1640731",
+    "institution": "Polytechnic University of Catalonia",
+    "people": 24
+   },
+   {
+    "qid": "Q49115",
+    "institution": "Cornell University",
+    "people": 21
+   },
+   {
+    "qid": "Q864855",
+    "institution": "Georgia Tech",
+    "people": 18
+   },
+   {
+    "qid": "Q2750060",
+    "institution": "ETSEIB",
+    "people": 18
+   },
+   {
+    "qid": "Q168756",
+    "institution": "University of California, Berkeley",
+    "people": 16
+   },
+   {
+    "qid": "Q457281",
+    "institution": "University of Illinois Urbana-Champaign",
+    "people": 16
+   },
+   {
+    "qid": "Q13371",
+    "institution": "Harvard University",
+    "people": 14
+   }
+  ],
+  "answer": "Institutions where the most people classified as operations researchers were educated: Stanford University (Q41506): 47; Massachusetts Institute of Technology (Q49108): 40; University of Washington (Q219563): 33; Polytechnic University of Catalonia (Q1640731): 24; Cornell University (Q49115): 21; Georgia Tech (Q864855): 18; ETSEIB (Q2750060): 18; University of California, Berkeley (Q168756): 16; University of Illinois Urbana-Champaign (Q457281): 16; Harvard University (Q13371): 14.",
+  "source": "Reference Cypher written by hand; answer generated deterministically from the query results (no language model involved)."
+ },
+ {
+  "id": 8,
+  "question": "Which schools of thought are dominated by statistics?",
+  "cypher": "MATCH (c:School {dominant_field: 'statistics'})\nRETURN c.id AS id, c.label AS school, c.size AS size\nORDER BY size DESC LIMIT 10",
+  "explanation": "Leiden communities whose most common known field is statistics.",
+  "row_count": 8,
+  "rows": [
+   {
+    "id": 9,
+    "school": "Samuel Karlin school",
+    "size": 1046
+   },
+   {
+    "id": 10,
+    "school": "Jerzy Neyman school",
+    "size": 1039
+   },
+   {
+    "id": 11,
+    "school": "Samuel S. Wilks school",
+    "size": 1025
+   },
+   {
+    "id": 31,
+    "school": "Lawrence D. Brown school",
+    "size": 625
+   },
+   {
+    "id": 32,
+    "school": "Karl Pearson school",
+    "size": 623
+   },
+   {
+    "id": 55,
+    "school": "Joseph Leo Doob school",
+    "size": 490
+   },
+   {
+    "id": 59,
+    "school": "C.-C. Jay Kuo school",
+    "size": 469
+   },
+   {
+    "id": 70,
+    "school": "Herbert Robbins school",
+    "size": 424
+   }
+  ],
+  "answer": "Schools of thought (Leiden communities) whose dominant known field is statistics: Samuel Karlin school — 1,046 members; Jerzy Neyman school — 1,039 members; Samuel S. Wilks school — 1,025 members; Lawrence D. Brown school — 625 members; Karl Pearson school — 623 members; Joseph Leo Doob school — 490 members; C.-C. Jay Kuo school — 469 members; Herbert Robbins school — 424 members.",
+  "source": "Reference Cypher written by hand; answer generated deterministically from the query results (no language model involved)."
+ },
+ {
+  "id": 9,
+  "question": "Who advised students in both operations research and computer science?",
+  "cypher": "MATCH (a:Person)-[:ADVISED]->(s1:Person {field: 'operations research'})\nMATCH (a)-[:ADVISED]->(s2:Person {field: 'computer science'})\nRETURN a.qid AS qid, a.name AS name, count(DISTINCT s1) AS or_students, count(DISTINCT s2) AS cs_students\nORDER BY or_students + cs_students DESC LIMIT 10",
+  "explanation": "Advisors with at least one recorded student in each field.",
+  "row_count": 10,
+  "rows": [
+   {
+    "qid": "Q28229457",
+    "name": "Sheldon H. Jacobson",
+    "or_students": 13,
+    "cs_students": 1
+   },
+   {
+    "qid": "Q1384851",
+    "name": "Gene H. Golub",
+    "or_students": 1,
+    "cs_students": 9
+   },
+   {
+    "qid": "Q102105004",
+    "name": "Lawrence Snyder",
+    "or_students": 1,
+    "cs_students": 9
+   },
+   {
+    "qid": "Q62066550",
+    "name": "Michael Bowling",
+    "or_students": 1,
+    "cs_students": 8
+   },
+   {
+    "qid": "Q9105347",
+    "name": "Yu-Chi Ho",
+    "or_students": 5,
+    "cs_students": 4
+   },
+   {
+    "qid": "Q1507260",
+    "name": "George Forsythe",
+    "or_students": 1,
+    "cs_students": 7
+   },
+   {
+    "qid": "Q337040",
+    "name": "George Bernard Dantzig",
+    "or_students": 6,
+    "cs_students": 2
+   },
+   {
+    "qid": "Q102246688",
+    "name": "Warren Howard Hausman",
+    "or_students": 6,
+    "cs_students": 1
+   },
+   {
+    "qid": "Q6836407",
+    "name": "Michel Goemans",
+    "or_students": 1,
+    "cs_students": 6
+   },
+   {
+    "qid": "Q9312792",
+    "name": "Eugene Wong",
+    "or_students": 1,
+    "cs_students": 5
+   }
+  ],
+  "answer": "Advisors with recorded students in both operations research and computer science: Sheldon H. Jacobson (Q28229457) — OR 13, CS 1; Gene H. Golub (Q1384851) — OR 1, CS 9; Lawrence Snyder (Q102105004) — OR 1, CS 9; Michael Bowling (Q62066550) — OR 1, CS 8; Yu-Chi Ho (Q9105347) — OR 5, CS 4; George Forsythe (Q1507260) — OR 1, CS 7; George Bernard Dantzig (Q337040) — OR 6, CS 2; Warren Howard Hausman (Q102246688) — OR 6, CS 1; Michel Goemans (Q6836407) — OR 1, CS 6; Eugene Wong (Q9312792) — OR 1, CS 5.",
+  "source": "Reference Cypher written by hand; answer generated deterministically from the query results (no language model involved)."
+ },
+ {
+  "id": 10,
+  "question": "How is Alan Turing academically related to John von Neumann?",
+  "cypher": "MATCH (a:Person {qid: 'Q7251'}), (b:Person {qid: 'Q17455'})\nOPTIONAL MATCH p = shortestPath((a)-[:ADVISED*..40]-(b))\nRETURN a.name AS a_name, b.name AS b_name, p\nLIMIT 100",
+  "explanation": "Undirected shortest advisor path between the two.",
+  "row_count": 1,
+  "rows": [
+   {
+    "a_name": "Alan Turing",
+    "b_name": "John von Neumann",
+    "p": {
+     "nodes": [
+      {
+       "qid": "Q7251",
+       "name": "Alan Turing",
+       "birth_year": 1912,
+       "death_year": 1954,
+       "field": "computer science",
+       "country": "United Kingdom",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q184337",
+       "name": "G.H. Hardy",
+       "birth_year": 1877,
+       "death_year": 1947,
+       "field": "mathematics",
+       "country": "United Kingdom",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q11115439",
+       "name": "K. Ananda Rau",
+       "birth_year": 1893,
+       "death_year": 1966,
+       "field": "mathematics",
+       "country": "India",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q1718182",
+       "name": "K. S. Chandrasekharan",
+       "birth_year": 1920,
+       "death_year": 2017,
+       "field": "mathematics",
+       "country": "India",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q215967",
+       "name": "Salomon Bochner",
+       "birth_year": 1899,
+       "death_year": 1982,
+       "field": "mathematics",
+       "country": "Germany",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q2815662",
+       "name": "Israel Halperin",
+       "birth_year": 1911,
+       "death_year": 2007,
+       "field": "mathematics",
+       "country": "Canada",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      },
+      {
+       "qid": "Q17455",
+       "name": "John von Neumann",
+       "birth_year": 1903,
+       "death_year": 1957,
+       "field": "mathematics",
+       "country": "Hungary",
+       "is_seed": false,
+       "labels": [
+        "Person"
+       ]
+      }
+     ],
+     "hops": [
+      {
+       "advisor": "Q184337",
+       "student": "Q7251",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q184337",
+       "student": "Q11115439",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q11115439",
+       "student": "Q1718182",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q215967",
+       "student": "Q1718182",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q215967",
+       "student": "Q2815662",
+       "type": "ADVISED"
+      },
+      {
+       "advisor": "Q17455",
+       "student": "Q2815662",
+       "type": "ADVISED"
+      }
+     ]
+    }
+   }
+  ],
+  "answer": "Shortest advisor path (6 hops): Alan Turing (Q7251), who was advised by G.H. Hardy (Q184337), who advised K. Ananda Rau (Q11115439), who advised K. S. Chandrasekharan (Q1718182), who was advised by Salomon Bochner (Q215967), who advised Israel Halperin (Q2815662), who was advised by John von Neumann (Q17455).",
+  "source": "Reference Cypher written by hand; answer generated deterministically from the query results (no language model involved)."
+ }
+]
