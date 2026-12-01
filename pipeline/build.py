@@ -47,12 +47,18 @@ def main():
     node_set = set(seed.qid)
 
     # ---------------- edges ----------------
-    er = load("edges_raw")
+    er_doc = load("edges_raw").assign(edge_type="doctoral")
+    er_inf = load("informal_edges_raw").assign(edge_type="informal")
+    n_raw_doc, n_raw_inf = len(er_doc), len(er_inf)
+    er = pd.concat([er_doc, er_inf], ignore_index=True)
     n_raw = len(er)
     er = er[er.advisor_qid.str.match(r"^Q\d+$") & er.student_qid.str.match(r"^Q\d+$")]
     n_nonitem = n_raw - len(er)
-    props = er.groupby(["advisor_qid", "student_qid"]).source_prop.agg(lambda s: "+".join(sorted(set(s))))
-    edges = props.rename("source_prop").reset_index()
+    g = er.groupby(["advisor_qid", "student_qid"])
+    props = g.source_prop.agg(lambda s: "+".join(sorted(set(s))))
+    # a pair with any doctoral statement is doctoral; otherwise informal (P1066/P802 only)
+    etype = g.edge_type.agg(lambda s: "doctoral" if "doctoral" in set(s) else "informal")
+    edges = pd.concat([props.rename("source_prop"), etype.rename("edge_type")], axis=1).reset_index()
     self_loops = edges[edges.advisor_qid == edges.student_qid]
     edges = edges[edges.advisor_qid != edges.student_qid]
     internal = edges.advisor_qid.isin(node_set) & edges.student_qid.isin(node_set)
@@ -115,6 +121,16 @@ def main():
     G.add_edges_from(zip(edges.advisor_qid, edges.student_qid))
     nodes["in_degree"] = nodes.qid.map(dict(G.in_degree()))
     nodes["out_degree"] = nodes.qid.map(dict(G.out_degree()))
+    doc = edges[edges.edge_type == "doctoral"]
+    Gd = nx.DiGraph()
+    Gd.add_nodes_from(nodes.qid)
+    Gd.add_edges_from(zip(doc.advisor_qid, doc.student_qid))
+    nodes["doctoral_in_degree"] = nodes.qid.map(dict(Gd.in_degree()))
+    nodes["doctoral_out_degree"] = nodes.qid.map(dict(Gd.out_degree()))
+    humans = set(load("humans").qid)
+    nodes["is_human"] = nodes.qid.isin(humans)
+    # in_genealogy: the analysis population (human, ≥1 doctoral or informal edge in the node set)
+    nodes["in_genealogy"] = nodes.is_human & ((nodes.in_degree + nodes.out_degree) > 0)
     orphans = nodes[(nodes.in_degree == 0) & (nodes.out_degree == 0)]
     sccs = [c for c in nx.strongly_connected_components(G) if len(c) > 1]
     two_cycles = [(u, v) for u, v in G.edges() if G.has_edge(v, u) and u < v]
@@ -147,7 +163,9 @@ def main():
 
     unl = nodes[nodes.csv_name == nodes.qid]
     recovered = unl.label.notna().sum()
-    both = (edges.source_prop == "P184+P185").sum()
+    has184 = doc.source_prop.str.contains("P184")
+    has185 = doc.source_prop.str.contains("P185")
+    both = (has184 & has185).sum()
     lines = [
         "# Data quality report (Phase 1)",
         "",
@@ -158,17 +176,28 @@ def main():
         f"- Rows whose CSV name was the bare QID: {len(unl):,}; labels recovered: **{recovered:,}**, "
         f"still unlabeled: {len(unl) - recovered:,}",
         f"- Label language: " + ", ".join(f"{k}={v:,}" for k, v in nodes.label_lang.fillna("none").value_counts().items()),
-        f"- Orphan nodes (no advisor/student edge inside the node set): **{len(orphans):,}** "
+        f"- Orphan nodes (no doctoral or informal edge inside the node set): **{len(orphans):,}** "
         f"(by depth: {orphans.depth.value_counts().sort_index().to_dict()})",
+        f"- Not instances of human (P31≠Q5): {(~nodes.is_human).sum():,}",
+        f"- **Analysis population** (`in_genealogy`: human with ≥1 edge): **{nodes.in_genealogy.sum():,}** "
+        f"(by depth: {nodes[nodes.in_genealogy].depth.value_counts().sort_index().to_dict()})",
+        f"- Seeds in the analysis population: {nodes[(nodes.depth == 0) & nodes.in_genealogy].shape[0]:,} / "
+        f"{(nodes.depth == 0).sum():,}",
         "",
         "## Edges (advisor → student)",
-        f"- Raw P184/P185 statements fetched: {n_raw:,} (non-item values dropped: {n_nonitem})",
+        "Edge types: `doctoral` = P184 doctoral advisor / P185 doctoral student; "
+        "`informal` = P1066 student of / P802 student, used only where no doctoral statement exists for the pair.",
+        "",
+        f"- Raw statements fetched: P184/P185 {n_raw_doc:,}; P1066/P802 {n_raw_inf:,} "
+        f"(non-item values dropped: {n_nonitem})",
         f"- Distinct directed pairs after normalisation: {len(props):,}",
         f"- Self-loops removed: {len(self_loops)}",
         f"- Edges to people outside the node set (kept separately in `edges_external.parquet`): {len(ext):,}",
-        f"- **Internal edges: {len(edges):,}** — asserted by both P184 and P185: {both:,} "
-        f"({both / len(edges) * 100:.1f}%), P184 only: {(edges.source_prop == 'P184').sum():,}, "
-        f"P185 only: {(edges.source_prop == 'P185').sum():,}",
+        f"- **Internal edges: {len(edges):,}** — doctoral {(edges.edge_type == 'doctoral').sum():,}, "
+        f"informal {(edges.edge_type == 'informal').sum():,}",
+        f"- Doctoral edges asserted by both P184 and P185: {both:,} "
+        f"({both / len(doc) * 100:.1f}%), P184 only: {(has184 & ~has185).sum():,}, "
+        f"P185 only: {(~has184 & has185).sum():,}",
         f"- Weakly connected components: {len(wcc):,}; largest: {wcc[0]:,} nodes "
         f"({wcc[0] / len(nodes) * 100:.1f}%); next: {wcc[1:6]}",
         "",

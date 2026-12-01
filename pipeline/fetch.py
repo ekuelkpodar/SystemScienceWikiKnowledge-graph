@@ -4,7 +4,7 @@ Each query family is a separate query (no cartesian blow-ups). Multi-valued
 properties come back in long format (one row per subject/property/value) via
 UNION. All responses are cached in data/raw/, so the script is resumable.
 
-Usage: python fetch.py [edges|claims|labels|anylabels|sitelinks|values|all]
+Usage: python fetch.py [edges|informal|humans|claims|labels|anylabels|sitelinks|values|all]
 """
 from __future__ import annotations
 
@@ -67,6 +67,32 @@ def fetch_edges(qids):
         return out
 
     return _loop("edges", qids, q, parse)
+
+
+def fetch_informal_edges(qids):
+    """P1066 'student of' / P802 'student' (non-doctoral teacher relations)."""
+    def q(b):
+        return f"""SELECT ?x ?p ?y WHERE {{
+  VALUES ?x {{ {values(b)} }}
+  {{ ?x wdt:P1066 ?y . BIND("P1066" AS ?p) }} UNION {{ ?x wdt:P802 ?y . BIND("P802" AS ?p) }}
+}}"""
+
+    def parse(bs):
+        out = []
+        for r in bs:
+            x, y, p = qid_of(r, "x"), qid_of(r, "y"), r["p"]["value"]
+            adv, stu = (y, x) if p == "P1066" else (x, y)
+            out.append({"advisor_qid": adv, "student_qid": stu, "source_prop": p})
+        return out
+
+    return _loop("informal_edges", qids, q, parse)
+
+
+def fetch_humans(qids):
+    def q(b):
+        return f"SELECT ?x WHERE {{ VALUES ?x {{ {values(b)} }} ?x wdt:P31 wd:Q5 }}"
+
+    return _loop("humans", qids, q, lambda bs: [{"qid": qid_of(r, "x")} for r in bs], batch=1000)
 
 
 def fetch_claims(qids):
@@ -163,6 +189,10 @@ def main(what="all"):
     qids = seed_qids()
     if what in ("edges", "all"):
         save(fetch_edges(qids), "edges_raw")
+    if what in ("informal", "all"):
+        save(fetch_informal_edges(qids), "informal_edges_raw")
+    if what in ("humans", "all"):
+        save(fetch_humans(qids), "humans")
     if what in ("claims", "all"):
         save(fetch_claims(qids), "claims")
     if what in ("labels", "all"):

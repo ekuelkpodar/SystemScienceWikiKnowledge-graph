@@ -15,7 +15,7 @@ N, SEED = 300, 2
 def main():
     n = pd.read_parquet(ROOT / "data/processed/nodes.parquet")
     d = dict(zip(n.qid, n.depth))
-    o = n[(n.depth > 0) & (n.in_degree + n.out_degree == 0)]
+    o = n[(n.depth > 0) & (n.doctoral_in_degree + n.doctoral_out_degree == 0)]
     s = o.sample(N, random_state=SEED).qid.tolist()
     c, explained = collections.Counter(), set()
     for b in batched(s, 100):
@@ -31,7 +31,7 @@ def main():
                 c[(r["p"]["value"].rsplit("/", 1)[-1], r["dir"]["value"])] += 1
                 explained.add(x)
     seeds = n[n.depth == 0]
-    seeds_linked = ((seeds.in_degree + seeds.out_degree) > 0).sum()
+    seeds_linked = ((seeds.doctoral_in_degree + seeds.doctoral_out_degree) > 0).sum()
     lines = [
         "",
         "## Finding: the original crawl followed more than P184/P185",
