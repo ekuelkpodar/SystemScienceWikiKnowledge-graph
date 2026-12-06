@@ -1,0 +1,54 @@
+name: Refresh data from Wikidata
+
+# Rebuilds the whole pipeline from a fresh Wikidata fetch and opens a pull request with the new data
+# and a "what changed" entry in reports/changelog.md. Nothing reaches main (or the live site) until
+# that pull request is reviewed and merged.
+#
+# Needs the repository setting "Allow GitHub Actions to create and approve pull requests"
+# (Settings → Actions → General → Workflow permissions).
+
+on:
+  schedule:
+    - cron: "17 4 1 * *" # 04:17 UTC on the 1st of each month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: make venv
+      - name: Keep the previous build for comparison
+        run: cp -r data/processed "$RUNNER_TEMP/previous"
+      - name: Rebuild from a fresh Wikidata fetch (about an hour of polite, rate-limited queries)
+        run: make all
+      - run: .venv/bin/python pipeline/changelog.py --old "$RUNNER_TEMP/previous"
+      - run: make test
+      - name: Open a pull request if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- data reports; then
+            echo "No change in data or reports."; exit 0
+          fi
+          branch="data-refresh/$(date -u +%Y-%m-%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add data reports
+          git commit -m "Refresh data from Wikidata ($(date -u +%Y-%m-%d))"
+          git push -u origin "$branch"
+          gh pr create --title "Refresh data from Wikidata ($(date -u +%Y-%m-%d))" \
+            --body "Monthly rebuild from a fresh Wikidata fetch. See the newest entry in reports/changelog.md for what changed. Numbers quoted in the README are not updated automatically; check them against reports/ before merging."

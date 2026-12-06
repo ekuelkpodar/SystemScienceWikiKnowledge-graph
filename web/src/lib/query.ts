@@ -31,6 +31,8 @@ export interface Query {
   /** maximum generations for descendants / ancestors */
   gen?: number;
   field?: string;
+  /** also match fields inferred from a person's advisors and students */
+  inferred?: boolean;
   country?: string;
   /** born (or estimated born) in [from, to] */
   from?: number;
@@ -62,7 +64,7 @@ export interface Result {
   problem?: string;
 }
 
-type G = Pick<GraphData, "n" | "name" | "fields" | "countries" | "field" | "era" | "country" | "desc" | "seed">;
+type G = Pick<GraphData, "n" | "name" | "fields" | "countries" | "field" | "era" | "country" | "desc" | "seed"> & { fieldShown?: number[] };
 
 function candidates(idx: Index, q: Query, n: number): Map<number, number> {
   if (q.person === undefined) return new Map(Array.from({ length: n }, (_, i) => [i, 0]));
@@ -104,9 +106,11 @@ export function runQuery(g: G, idx: Index, q: Query, inst?: InstIndex | null): R
   }
   const dated = q.from !== undefined || q.to !== undefined;
 
+  const fieldOf = q.inferred && g.fieldShown ? g.fieldShown : g.field;
+
   const rows: Row[] = [];
   for (const [node, gen] of candidates(idx, q, g.n)) {
-    if (field >= 0 && g.field[node] !== field) continue;
+    if (field >= 0 && fieldOf[node] !== field) continue;
     if (country >= 0 && g.country[node] !== country) continue;
     if (q.seedsOnly && !g.seed[node]) continue;
     if (members && !members.has(node)) continue;
@@ -147,6 +151,7 @@ export function queryFromParams(p: Record<string, string>, byId: Map<string, num
     rel: RELATIONS.find((r) => r.id === p.rel)?.id ?? "descendants",
     gen: num(p.gen),
     field: p.field,
+    inferred: p.inferred === "1",
     country: p.country,
     from: num(p.from),
     to: num(p.to),
@@ -178,7 +183,7 @@ export function describe(g: Pick<GraphData, "name">, q: Query, count: number): s
   } else {
     s = `${n} ${q.seedsOnly ? "systems-science seed" : "scholar"}${one ? "" : "s"}`;
   }
-  if (q.field) s += ` in ${q.field}`;
+  if (q.field) s += ` in ${q.field}${q.inferred ? " (recorded or inferred)" : ""}`;
   if (q.country) s += `, from ${q.country}`;
   if (q.inst) s += `, ${q.instRel === "educated" ? "educated at" : q.instRel === "employed" ? "employed by" : "educated at or employed by"} ${q.inst}`;
   if (q.from !== undefined && q.to !== undefined) s += `, born ${q.from}–${q.to}`;

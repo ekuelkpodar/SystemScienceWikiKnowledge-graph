@@ -3,6 +3,8 @@
 graph.json   columnar node table + layout + edge index pairs (loaded once by the app)
 details/NN.json  per-person profile details, sharded by QID number (fetched on demand)
 institutions.json  institution -> people index for the in-browser Ask query builder (fetched on demand)
+seeds.json   every seed scholar from the CSV, including those with no advisor link (not in graph.json)
+concepts.json  field-of-work (P101) concept -> people index for the Ideas view
 
 Layout: igraph DrL on the undirected analysis population, seeded for reproducibility.
 """
@@ -128,6 +130,39 @@ def main():
         "employed": [sorted(set(employed.get(k, []))) for k in names],
     }
     (WEB / "institutions.json").write_text(json.dumps(inst, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    # ---- seed directory: all seeds, including the ones outside the genealogy (no advisor/student link)
+    seeds = n[n.depth.eq(0).fillna(False)].sort_values("qid", key=lambda c: c.str[1:].astype(int)).reset_index(drop=True)
+    srow = {q: i for i, q in enumerate(seeds.qid)}
+    seed_rows = []
+    for r in seeds.itertuples(index=False):
+        rec = {
+            "id": r.qid, "name": r.name, "description": nz(r.description), "born": nz(r.era_year),
+            "field": r.primary_field, "country": nz(r.geo_country),
+            "educatedAt": [vmap.get(q, q) for q in r.educated_at][:3],
+            "employer": [vmap.get(q, q) for q in r.employer][:3],
+            "concepts": sorted(set(r.field_of_work_label))[:6],
+            "wikipedia": nz(r.enwiki) or nz(r.wiki),
+            "inGraph": r.qid in idx,
+        }
+        seed_rows.append({k: v for k, v in rec.items() if v not in (None, [], False)})
+    (WEB / "seeds.json").write_text(json.dumps(seed_rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    # ---- concepts: Wikidata field-of-work (P101) labels held by at least MIN_CONCEPT people.
+    # "people" are graph.json indices; "seeds" are seeds.json rows for seeds outside the genealogy.
+    MIN_CONCEPT = 5
+    c_people, c_seeds = defaultdict(list), defaultdict(list)
+    for i, labels in enumerate(pop.field_of_work_label):
+        for c in set(labels):
+            c_people[c].append(i)
+    for r in seeds.itertuples(index=False):
+        if r.qid not in idx:
+            for c in set(r.field_of_work_label):
+                c_seeds[c].append(srow[r.qid])
+    total = {c: len(c_people.get(c, [])) + len(c_seeds.get(c, [])) for c in set(c_people) | set(c_seeds)}
+    cnames = sorted((c for c, v in total.items() if v >= MIN_CONCEPT), key=lambda c: (-total[c], c))
+    concepts = {"names": cnames, "people": [c_people.get(c, []) for c in cnames], "seeds": [c_seeds.get(c, []) for c in cnames]}
+    (WEB / "concepts.json").write_text(json.dumps(concepts, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     # ---- summary numbers for the About page (all traceable to reports/)
     summary = {

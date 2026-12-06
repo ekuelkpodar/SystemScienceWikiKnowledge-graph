@@ -1,12 +1,12 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { loadInstitutions, loadJSON } from "../lib/data";
 import { useGraph } from "../lib/graphContext";
-import { normalize } from "../lib/graph";
 import { describe, hasQuestion, queryFromParams, RELATIONS, runQuery, SORTS, toCsv, type InstIndex } from "../lib/query";
 import { fieldColor } from "../lib/colors";
 import { buildHash, navigate, setParams, type Route } from "../lib/router";
 import { Loading, PageHeader } from "../components/ui";
 import { SearchBox } from "../components/SearchBox";
+import { NameBox } from "../components/NameBox";
 import { fmt } from "../lib/format";
 
 interface Example { id: number; question: string; cypher: string; explanation: string; row_count: number; answer: string; source: string }
@@ -25,52 +25,6 @@ const STARTERS: { label: string; params: Record<string, string> }[] = [
   { label: "Operations researchers from the United Kingdom", params: { field: "operations research", country: "United Kingdom" } },
   { label: "Marvin Minsky's students", params: { person: "Q204815", rel: "students" } },
 ];
-
-/** Small accessible autocomplete over a list of institution names. */
-function InstitutionBox({ inst, value, onPick }: { inst: InstIndex | null; value?: string; onPick: (name: string | undefined) => void }) {
-  const [q, setQ] = useState("");
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
-  const id = useId();
-  const norm = useMemo(() => inst?.names.map(normalize) ?? [], [inst]);
-  const hits = useMemo(() => {
-    const n = normalize(q.trim());
-    if (!inst || n.length < 2) return [];
-    const out: number[] = [];
-    // names are ordered by size, so the first matches are the largest institutions
-    for (let i = 0; i < norm.length && out.length < 8; i++) if (norm[i].includes(n)) out.push(i);
-    return out;
-  }, [inst, norm, q]);
-  const pick = (i: number) => { onPick(inst!.names[i]); setQ(""); setOpen(false); };
-  return (
-    <div className="relative">
-      <input id={id} role="combobox" aria-label="Institution" aria-expanded={open && hits.length > 0} aria-controls={`${id}-list`}
-        aria-activedescendant={open && hits[active] !== undefined ? `${id}-${active}` : undefined}
-        autoComplete="off" value={q} placeholder={value ?? (inst ? "Any institution…" : "Loading institutions…")} disabled={!inst}
-        onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(0); }}
-        onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown") { e.preventDefault(); setActive((x) => Math.min(x + 1, hits.length - 1)); }
-          else if (e.key === "ArrowUp") { e.preventDefault(); setActive((x) => Math.max(x - 1, 0)); }
-          else if (e.key === "Enter" && hits[active] !== undefined) { e.preventDefault(); pick(hits[active]); }
-          else if (e.key === "Escape") setOpen(false);
-        }}
-        className={`${INPUT} w-full ${value ? "placeholder:text-ink" : ""}`} />
-      {open && hits.length > 0 && inst && (
-        <ul id={`${id}-list`} role="listbox" className="absolute z-30 mt-1 max-h-72 w-full min-w-64 overflow-auto rounded-md border hairline bg-raised py-1 shadow-2xl">
-          {hits.map((i, k) => (
-            <li key={i} id={`${id}-${k}`} role="option" aria-selected={k === active} onMouseEnter={() => setActive(k)}
-              onMouseDown={(e) => { e.preventDefault(); pick(i); }}
-              className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm ${k === active ? "bg-rule" : ""}`}>
-              <span className="flex-1 truncate text-ink">{inst.names[i]}</span>
-              <span className="tabular text-xs text-ink-3">{fmt(new Set([...inst.educated[i], ...inst.employed[i]]).size)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -213,7 +167,9 @@ export default function Ask({ route }: { route: Route }) {
                 <option value="educated">studied at</option>
                 <option value="employed">worked at</option>
               </select>
-              <div className="min-w-0 flex-1"><InstitutionBox inst={inst} value={q.inst} onPick={(name) => set({ inst: name })} /></div>
+              <div className="min-w-0 flex-1"><NameBox names={inst?.names ?? null} value={q.inst} onPick={(name) => set({ inst: name })} label="Institution"
+                placeholder="Any institution…" loading="Loading institutions…"
+                counts={(i) => new Set([...inst!.educated[i], ...inst!.employed[i]]).size} /></div>
               {q.inst && <button className="btn" onClick={() => set({ inst: undefined })}>Clear</button>}
             </div>
           </div>
@@ -226,6 +182,12 @@ export default function Ask({ route }: { route: Route }) {
             <input type="checkbox" className="accent-[var(--color-accent)]" checked={q.seedsOnly} onChange={(e) => set({ seeds: e.target.checked ? "1" : undefined })} />
             Systems-science seeds only
           </label>
+          {q.field && (
+            <label className="flex items-center gap-2 self-end pb-1.5 text-sm text-ink-2 sm:col-span-2">
+              <input type="checkbox" className="accent-[var(--color-accent)]" checked={!!q.inferred} onChange={(e) => set({ inferred: e.target.checked ? "1" : undefined })} />
+              Also count fields inferred from advisors and students
+            </label>
+          )}
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t hairline pt-4">
@@ -308,8 +270,9 @@ export default function Ask({ route }: { route: Route }) {
               )}
               <p className="mt-4 text-xs text-ink-3">
                 Answered from advisor links and profile facts recorded in Wikidata. “Born” is the birth year, or an
-                estimate from the PhD year. Field and country filters match recorded values only: more than half of
-                the people have no recorded field, so filtered counts are lower bounds.
+                estimate from the PhD year. {q.inferred && q.field
+                  ? "The field filter here also counts fields inferred from a person's advisors and students; the Field column shows recorded fields only."
+                  : "Field and country filters match recorded values only: more than half of the people have no recorded field, so filtered counts are lower bounds."}
               </p>
             </>
           )}

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { loadJSON } from "../lib/data";
 import { navigate, setParams, type Route } from "../lib/router";
 import { Ext, Loading, PageHeader } from "../components/ui";
 import { fmt, wikidata } from "../lib/format";
+import { counts, download, linkKey, loadReview, quickStatements, reviewCsv, saveReview, validSource, type Review, type Status } from "../lib/review";
 
 interface Sugg {
   student_qid: string; student: string; student_year: number | null; student_depth: number | null;
@@ -21,9 +22,26 @@ interface ML {
 export default function MissingLinks({ route }: { route: Route }) {
   const [d, setD] = useState<ML | null>(null);
   useEffect(() => void loadJSON<ML>("missing_links.json").then(setD), []);
+  const [review, setReview] = useState<Review>(loadReview);
+  const tally = useMemo(() => counts(d?.suggestions ?? [], review), [d, review]);
   if (!d) return <Loading />;
   const q = (route.params.q ?? "").toLowerCase();
-  const rows = d.suggestions.filter((s) => !q || `${s.student} ${s.advisor} ${s.shared_institutions.join(" ")}`.toLowerCase().includes(q));
+  const show = route.params.show ?? "";
+  const rows = d.suggestions.filter((s) => {
+    const st = review[linkKey(s)]?.status;
+    if (show && (show === "pending" ? st !== undefined : st !== show)) return false;
+    return !q || `${s.student} ${s.advisor} ${s.shared_institutions.join(" ")}`.toLowerCase().includes(q);
+  });
+  const update = (s: Sugg, patch: { status?: Status | null; source?: string }) => {
+    setReview((old) => {
+      const next = { ...old };
+      const k = linkKey(s);
+      if (patch.status === null) delete next[k];
+      else next[k] = { ...old[k], ...(patch.status ? { status: patch.status } : {}), ...(patch.source !== undefined ? { source: patch.source } : {}) } as Review[string];
+      saveReview(next);
+      return next;
+    });
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-10">
@@ -54,13 +72,42 @@ export default function MissingLinks({ route }: { route: Route }) {
         <label className="sr-only" htmlFor="ml-q">Filter suggestions</label>
         <input id="ml-q" value={route.params.q ?? ""} onChange={(e) => setParams({ q: e.target.value || undefined })} placeholder="Filter by name or institution…"
           className="w-full max-w-md rounded-md border hairline bg-raised px-3 py-2 text-sm text-ink placeholder:text-ink-3" />
+        <div className="flex gap-1.5" role="group" aria-label="Filter by review status">
+          {([["", "All"], ["pending", `To review ${tally.pending}`], ["accept", `Accepted ${tally.accepted}`], ["reject", `Rejected ${tally.rejected}`]] as const).map(([id, label]) => (
+            <button key={id} className={`chip ${show === id ? "chip-on" : ""}`} aria-pressed={show === id} onClick={() => setParams({ show: id || undefined })}>{label}</button>
+          ))}
+        </div>
         <span className="tabular text-xs text-ink-3">{rows.length} of {d.suggestions.length} suggestions</span>
       </div>
+
+      <section className="card mb-4 p-4 text-sm text-ink-2" aria-label="Review and contribute">
+        <p>
+          <strong className="text-ink">Review, then contribute.</strong> Check a suggestion against a source (a thesis
+          record, the Mathematics Genealogy Project, a university page), mark it, and paste the source link. Accepted
+          links that have a source export as a{" "}
+          <Ext href="https://www.wikidata.org/wiki/Help:QuickStatements">QuickStatements</Ext> batch that adds the
+          doctoral advisor to Wikidata with that reference. Your review is kept in this browser only; nothing is sent
+          anywhere until you submit the batch to Wikidata yourself.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button className="btn" disabled={!tally.exportable} onClick={() => download("advisor-links.quickstatements.txt", quickStatements(d.suggestions, review))}>
+            Download QuickStatements ({tally.exportable})
+          </button>
+          <button className="btn" disabled={!(tally.accepted + tally.rejected)} onClick={() => download("advisor-link-review.csv", reviewCsv(d.suggestions, review), "text/csv")}>
+            Download my review (CSV)
+          </button>
+          {tally.accepted > tally.exportable && (
+            <span className="text-xs text-amber-200">{tally.accepted - tally.exportable} accepted without a valid source link will not be exported.</span>
+          )}
+        </div>
+      </section>
       <div className="card overflow-x-auto p-2">
         <table className="table">
-          <thead><tr><th>Student</th><th>Suggested advisor</th><th>Score</th><th>Evidence</th><th>Verify</th></tr></thead>
-          <tbody>{rows.map((s) => (
-            <tr key={s.student_qid}>
+          <thead><tr><th>Student</th><th>Suggested advisor</th><th>Score</th><th>Evidence</th><th>Verify</th><th>Your review</th></tr></thead>
+          <tbody>{rows.map((s) => {
+            const dec = review[linkKey(s)];
+            return (
+            <tr key={linkKey(s)}>
               <td><button className="text-left text-ink hover:text-accent" onClick={() => navigate("explore", { node: s.student_qid })}>{s.student}</button>
                 <div className="text-xs text-ink-3">{s.student_year ? `PhD/era ${s.student_year}` : ""}{s.student_depth === 0 ? " · seed" : ""}</div></td>
               <td><button className="text-left text-ink hover:text-accent" onClick={() => navigate("explore", { node: s.advisor_qid })}>{s.advisor}</button>
@@ -69,8 +116,22 @@ export default function MissingLinks({ route }: { route: Route }) {
               <td className="text-xs">{s.shared_institutions.join(", ")} · advisor had {s.advisor_students_at_institution} students there
                 {s.year_gap !== null ? ` · ${s.year_gap}-year gap` : ""}{s.same_field === true ? " · same field" : s.same_field === false ? " · different field" : ""}</td>
               <td className="whitespace-nowrap text-xs"><Ext href={wikidata(s.student_qid)}>student</Ext> · <Ext href={wikidata(s.advisor_qid)}>advisor</Ext></td>
+              <td className="min-w-52">
+                <div className="flex gap-1.5">
+                  <button className={`chip ${dec?.status === "accept" ? "chip-on" : ""}`} aria-pressed={dec?.status === "accept"}
+                    onClick={() => update(s, { status: dec?.status === "accept" ? null : "accept" })}>Correct</button>
+                  <button className={`chip ${dec?.status === "reject" ? "chip-on" : ""}`} aria-pressed={dec?.status === "reject"}
+                    onClick={() => update(s, { status: dec?.status === "reject" ? null : "reject" })}>Wrong</button>
+                </div>
+                {dec?.status === "accept" && (
+                  <input type="url" aria-label={`Source link for ${s.student}`} placeholder="Source link (https://…)" value={dec.source ?? ""}
+                    onChange={(e) => update(s, { source: e.target.value })}
+                    className={`mt-2 w-full rounded-md border bg-raised px-2 py-1 text-xs text-ink placeholder:text-ink-3 ${dec.source && !validSource(dec.source) ? "border-amber-500/60" : "hairline"}`} />
+                )}
+              </td>
             </tr>
-          ))}</tbody>
+            );
+          })}</tbody>
         </table>
       </div>
       <p className="mt-4 text-xs text-ink-3">{d.disclaimer}</p>

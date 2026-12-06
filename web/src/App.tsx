@@ -6,6 +6,8 @@ import { Explore } from "./views/Explore";
 
 const Lineage = lazy(() => import("./views/Lineage"));
 const Connect = lazy(() => import("./views/Connect"));
+const Seeds = lazy(() => import("./views/Seeds"));
+const Ideas = lazy(() => import("./views/Ideas"));
 const Founders = lazy(() => import("./views/Founders"));
 const FieldFlow = lazy(() => import("./views/FieldFlow"));
 const Schools = lazy(() => import("./views/Schools"));
@@ -49,6 +51,8 @@ export function App() {
           {route.view === "explore" && <Explore route={route} />}
           {route.view === "lineage" && <Lineage route={route} />}
           {route.view === "connect" && <Connect route={route} />}
+          {route.view === "seeds" && <Seeds route={route} />}
+          {route.view === "ideas" && <Ideas route={route} />}
           {route.view === "founders" && <Founders route={route} />}
           {route.view === "flow" && <FieldFlow route={route} />}
           {route.view === "schools" && <Schools />}

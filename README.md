@@ -95,11 +95,11 @@ committed, so the site and the tests work without fetching.
 | `analysis/` | Phase 3 analyses and charts (`reports/figures/`) |
 | `ml/` | link prediction (gradient boosting + node2vec, temporal split) |
 | `graphrag/` | Neo4j loader, read-only Cypher guard, FastAPI `/ask`, 10 precomputed examples |
-| `web/` | the interactive atlas (Explore, Lineage, Connect, Founding Fathers, Field Flow, Schools, Power Laws, Missing Links, Ask, About) |
+| `web/` | the interactive atlas (Explore, Lineage, Connect, Seeds, Ideas, Founding Fathers, Field Flow, Schools, Power Laws, Missing Links, Ask, About) |
 | `reports/` | every number used in this README and the app |
 | `tests/` | pytest: edge direction, graph integrity, toy-graph ancestry, field buckets, Cypher guard, `/ask` |
 
-## Two things to try in the app
+## Things to try in the app
 
 - **Connect** — pick any two scholars and get their nearest shared academic ancestor, the advisor chain
   from it down to each of them, the relationship in words ("1st academic cousins, 4 times removed") and
@@ -110,13 +110,32 @@ committed, so the site and the tests work without fetching.
   descendants, ancestors, students, advisors or academic siblings of a person, or everyone, filtered by
   field, country, birth years, institution and seed status, with CSV download. The free-text GraphRAG
   service below stays optional and local.
+- **Seeds** — all 3,074 seed scholars, including the 2,295 with no advisor link who never appear in the
+  graph, searchable by name, institution and topic.
+- **Ideas** — pick a topic (a Wikidata "field of work" such as cybernetics or operations research) to see
+  who is recorded on it, when, and where it passed from advisor to student.
+- **Missing Links → review and contribute** — mark each suggested advisor as correct or wrong, paste a
+  source link, and download the accepted ones as a
+  [QuickStatements](https://www.wikidata.org/wiki/Help:QuickStatements) batch for Wikidata. The review
+  stays in your browser; nothing is submitted for you.
+- **About → Download the data** — the people table, the advisor links and a GraphML network file.
+
+## Keeping it current
+
+[`refresh.yml`](.github/workflows/refresh.yml) rebuilds everything from a fresh Wikidata fetch on the 1st
+of each month (or on demand) and opens a pull request with the new data and a dated entry in
+`reports/changelog.md` listing new people, new advisor links and seeds that became connected
+(`pipeline/changelog.py`). It needs the repository setting "Allow GitHub Actions to create and approve
+pull requests". The numbers quoted in this README are not updated automatically.
 
 ## Data and method caveats
 
 - **Coverage bias.** Wikidata (and the Mathematics Genealogy Project it imports from) over-represents
   Western, especially US and German, academia and mathematical fields. Absence of a link is not
   evidence that none exists.
-- **Missing edges.** Only 779 of the 3,074 seeds have any advisor or student recorded. Some lineages
+- **Missing edges.** Only 779 of the 3,074 seeds have any advisor or student recorded. Wikidata and
+  DBpedia (Wikipedia infoboxes) hold almost no other person-to-person link for the rest, so a second open
+  source would not connect them; they are listed in the app's Seeds view instead. Some lineages
   stop early: Howard T. Odum's ends at his advisor G. Evelyn Hutchinson, who has no recorded advisor.
 - **What the crawl followed.** The original CSV was built by following doctoral advisor/student links
   and also "influenced by" and informal "student of" links. This project uses doctoral links everywhere

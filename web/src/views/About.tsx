@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { loadJSON } from "../lib/data";
 import { Ext, PageHeader } from "../components/ui";
 import { fmt, pct } from "../lib/format";
+import { useGraph } from "../lib/graphContext";
+import { edgesCsv, graphml, nodesCsv } from "../lib/exportGraph";
+import { download } from "../lib/review";
 
 interface Summary { nodes_total: number; people_in_genealogy: number; edges: number; seeds_total: number; seeds_in_genealogy: number; ancestors_added: number; field_known_share: number }
 
@@ -15,6 +18,7 @@ const EDGE_QUERY = `SELECT ?x ?p ?y WHERE {
 export default function About() {
   const [s, setS] = useState<Summary | null>(null);
   useEffect(() => void loadJSON<Summary>("summary.json").then(setS), []);
+  const { g } = useGraph();
   return (
     <div className="mx-auto max-w-3xl px-5 py-10">
       <PageHeader eyebrow="About & methods" title="How this atlas was built">
@@ -73,6 +77,17 @@ export default function About() {
             <li><strong className="text-ink">Fields are coarse.</strong> More than half of people have no recorded field; field statistics use only those that do.</li>
             <li><strong className="text-ink">Suggested links are suggestions.</strong> The Missing Links view lists model output for human review only.</li>
           </ul>
+        </section>
+
+        <section>
+          <h2 className="display mb-3 text-2xl text-ink">Download the data</h2>
+          <p className="mb-3">The whole genealogy shown in this atlas, for your own analysis. Files are built in your browser from the data already loaded.</p>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn" disabled={!g} onClick={() => g && download("genealogy-people.csv", nodesCsv(g), "text/csv")}>People (CSV)</button>
+            <button className="btn" disabled={!g} onClick={() => g && download("genealogy-advisor-links.csv", edgesCsv(g), "text/csv")}>Advisor links (CSV)</button>
+            <button className="btn" disabled={!g} onClick={() => g && download("genealogy.graphml", graphml(g), "application/xml")}>Network (GraphML)</button>
+          </div>
+          <p className="mt-2 text-xs text-ink-3">GraphML opens in Gephi, Cytoscape, NetworkX and igraph. Links run advisor → student.</p>
         </section>
 
         <section>
