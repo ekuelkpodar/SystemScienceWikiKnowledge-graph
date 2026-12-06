@@ -2,6 +2,7 @@
 
 graph.json   columnar node table + layout + edge index pairs (loaded once by the app)
 details/NN.json  per-person profile details, sharded by QID number (fetched on demand)
+institutions.json  institution -> people index for the in-browser Ask query builder (fetched on demand)
 
 Layout: igraph DrL on the undirected analysis population, seeded for reproducibility.
 """
@@ -111,6 +112,22 @@ def main():
     for k in range(SHARDS):
         (WEB / "details" / f"{k:02d}.json").write_text(
             json.dumps(shards.get(k, {}), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    # ---- institution index: who was educated at / employed by each institution (node indices)
+    educated, employed = defaultdict(list), defaultdict(list)
+    for i, r in enumerate(pop.itertuples(index=False)):
+        for q in dict.fromkeys(r.educated_at):
+            educated[vmap.get(q, q)].append(i)
+        for q in dict.fromkeys(r.employer):
+            employed[vmap.get(q, q)].append(i)
+    size_of = {k: len(set(educated.get(k, [])) | set(employed.get(k, []))) for k in set(educated) | set(employed)}
+    names = sorted(size_of, key=lambda k: (-size_of[k], k))
+    inst = {
+        "names": names,
+        "educated": [sorted(set(educated.get(k, []))) for k in names],
+        "employed": [sorted(set(employed.get(k, []))) for k in names],
+    }
+    (WEB / "institutions.json").write_text(json.dumps(inst, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     # ---- summary numbers for the About page (all traceable to reports/)
     summary = {

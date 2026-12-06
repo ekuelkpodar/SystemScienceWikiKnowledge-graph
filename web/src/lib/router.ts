@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 export const VIEWS = [
   { id: "explore", label: "Explore" },
   { id: "lineage", label: "Lineage" },
+  { id: "connect", label: "Connect" },
   { id: "founders", label: "Founding Fathers" },
   { id: "flow", label: "Field Flow" },
   { id: "schools", label: "Schools" },

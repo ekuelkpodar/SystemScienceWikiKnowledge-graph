@@ -5,6 +5,7 @@ import { Loading } from "./components/ui";
 import { Explore } from "./views/Explore";
 
 const Lineage = lazy(() => import("./views/Lineage"));
+const Connect = lazy(() => import("./views/Connect"));
 const Founders = lazy(() => import("./views/Founders"));
 const FieldFlow = lazy(() => import("./views/FieldFlow"));
 const Schools = lazy(() => import("./views/Schools"));
@@ -47,6 +48,7 @@ export function App() {
         <Suspense fallback={<Loading />}>
           {route.view === "explore" && <Explore route={route} />}
           {route.view === "lineage" && <Lineage route={route} />}
+          {route.view === "connect" && <Connect route={route} />}
           {route.view === "founders" && <Founders route={route} />}
           {route.view === "flow" && <FieldFlow route={route} />}
           {route.view === "schools" && <Schools />}

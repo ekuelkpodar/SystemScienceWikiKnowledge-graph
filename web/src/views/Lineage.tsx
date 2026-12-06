@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as d3 from "d3";
 import { useGraph } from "../lib/graphContext";
-import { relativesTree, shortestPath, type TreeNode } from "../lib/graph";
+import { relativesTree, type TreeNode } from "../lib/graph";
 import { fieldColor } from "../lib/colors";
-import { navigate, setParams, type Route } from "../lib/router";
+import { buildHash, navigate, setParams, type Route } from "../lib/router";
 import { ChartFrame, Loading, PageHeader, useSvgRef } from "../components/ui";
 import { SearchBox } from "../components/SearchBox";
 
@@ -20,7 +20,11 @@ export default function Lineage({ route }: { route: Route }) {
   const upDepth = Number(route.params.up ?? 12);
   const downDepth = Number(route.params.down ?? 2);
   const person = g && idx && route.params.person ? idx.byId.get(route.params.person) : undefined;
-  const target = g && idx && route.params.to ? idx.byId.get(route.params.to) : undefined;
+
+  // Old links (#/lineage?person=…&to=…) asked for a connection here; that now lives in the Connect view.
+  useEffect(() => {
+    if (route.params.person && route.params.to) navigate("connect", { a: route.params.person, b: route.params.to }, true);
+  }, [route.params.person, route.params.to]);
 
   const layout = useMemo(() => {
     if (!g || !idx || person === undefined) return null;
@@ -54,8 +58,6 @@ export default function Lineage({ route }: { route: Route }) {
     return { nodes: out, minY, maxY, maxUp, maxDown, upCount: out.filter((o) => o.side < 0).length, downCount: out.filter((o) => o.side > 0).length };
   }, [g, idx, person, collapsed, upDepth, downDepth]);
 
-  const path = useMemo(() => (idx && person !== undefined && target !== undefined ? shortestPath(idx, person, target) : undefined), [idx, person, target]);
-
   if (!g || !idx) return <Loading />;
 
   const pick = (i: number) => {
@@ -67,11 +69,10 @@ export default function Lineage({ route }: { route: Route }) {
     <div className="mx-auto max-w-[1400px] px-5 py-10">
       <PageHeader eyebrow="Lineage" title="Ancestors and descendants">
         Pick a scholar to see their recorded advisors going back (left) and students going forward (right). Click a
-        node to collapse or expand it, or its name to re-centre on that person. “Connect” finds the shortest advisor
-        path between any two people.
+        node to collapse or expand it, or its name to re-centre on that person.
       </PageHeader>
 
-      <div className="mb-6 grid gap-4 md:grid-cols-2">
+      <div className="mb-6 grid items-start gap-4 md:grid-cols-[1fr_auto]">
         <div>
           <p className="eyebrow mb-2">Scholar</p>
           <SearchBox onPick={pick} placeholder={person !== undefined ? g.name[person] : "Search a scholar…"} label="Choose a scholar" />
@@ -83,40 +84,13 @@ export default function Lineage({ route }: { route: Route }) {
             </div>
           )}
         </div>
-        <div>
-          <p className="eyebrow mb-2">Connect to (optional)</p>
-          <SearchBox onPick={(i) => setParams({ to: g.id[i] }, false)} placeholder={target !== undefined ? g.name[target] : "Second scholar…"} label="Choose a second scholar" />
-          {target !== undefined && <button className="mt-2 text-xs text-accent" onClick={() => setParams({ to: undefined })}>Clear connection</button>}
-        </div>
+        {person !== undefined && (
+          <div className="flex flex-wrap gap-2 md:mt-6">
+            <a className="btn" href={buildHash("connect", { a: g.id[person] })}>Connect to another scholar →</a>
+            <a className="btn" href={buildHash("ask", { person: g.id[person] })}>List all descendants →</a>
+          </div>
+        )}
       </div>
-
-      {person !== undefined && target !== undefined && (
-        <section className="card mb-6 p-5" aria-live="polite">
-          <h2 className="mb-3 text-base font-semibold text-ink">
-            {g.name[person]} ↔ {g.name[target]}
-          </h2>
-          {path === null && (
-            <p className="text-sm text-ink-2">
-              No advisor–student path connects these two in the data. Wikidata's genealogy is incomplete, so this is a
-              coverage gap rather than proof that no academic connection exists.
-            </p>
-          )}
-          {path && (
-            <ol className="flex flex-wrap items-center gap-x-2 gap-y-3 text-sm">
-              {path.map((s, k) => (
-                <li key={k} className="flex items-center gap-2">
-                  {k > 0 && <span className="text-xs text-ink-3">{s.rel === "student of previous" ? "advised →" : "← advised"}</span>}
-                  <button onClick={() => pick(s.node)} className="flex items-center gap-1.5 rounded-full border hairline bg-raised px-2.5 py-1 hover:border-rule-strong">
-                    <span className="h-2 w-2 rounded-full" style={{ background: fieldColor(g.fields[g.fieldShown[s.node]]) }} aria-hidden />
-                    <span className="text-ink">{g.name[s.node]}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          )}
-          {path && <p className="mt-3 text-xs text-ink-3">{path.length - 1} advisor–student hops (shortest path, either direction).</p>}
-        </section>
-      )}
 
       {layout && person !== undefined && (
         <ChartFrame

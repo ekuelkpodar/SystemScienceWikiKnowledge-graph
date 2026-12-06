@@ -88,6 +88,8 @@ export function loadJSON<T>(path: string): Promise<T> {
   return cache.get(path) as Promise<T>;
 }
 
+export const loadInstitutions = () => loadJSON<import("./query").InstIndex>("institutions.json");
+
 export const SHARDS = 64;
 export function loadDetail(qid: string): Promise<PersonDetail | undefined> {
   const shard = String(Number(qid.slice(1)) % SHARDS).padStart(2, "0");

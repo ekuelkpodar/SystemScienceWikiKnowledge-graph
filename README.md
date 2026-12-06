@@ -95,9 +95,21 @@ committed, so the site and the tests work without fetching.
 | `analysis/` | Phase 3 analyses and charts (`reports/figures/`) |
 | `ml/` | link prediction (gradient boosting + node2vec, temporal split) |
 | `graphrag/` | Neo4j loader, read-only Cypher guard, FastAPI `/ask`, 10 precomputed examples |
-| `web/` | the interactive atlas (Explore, Lineage, Founding Fathers, Field Flow, Schools, Power Laws, Missing Links, Ask, About) |
+| `web/` | the interactive atlas (Explore, Lineage, Connect, Founding Fathers, Field Flow, Schools, Power Laws, Missing Links, Ask, About) |
 | `reports/` | every number used in this README and the app |
 | `tests/` | pytest: edge direction, graph integrity, toy-graph ancestry, field buckets, Cypher guard, `/ask` |
+
+## Two things to try in the app
+
+- **Connect** — pick any two scholars and get their nearest shared academic ancestor, the advisor chain
+  from it down to each of them, the relationship in words ("1st academic cousins, 4 times removed") and
+  the shortest chain of advisor links. Every answer is a shareable link, e.g.
+  [`#/connect?a=Q39246&b=Q725467`](https://ekuelkpodar.github.io/SystemScienceWikiKnowledge-graph/#/connect?a=Q39246&b=Q725467)
+  (Feynman and Barabási, through Niels Bohr).
+- **Ask** — a question builder that runs entirely in the browser, with no server and no language model:
+  descendants, ancestors, students, advisors or academic siblings of a person, or everyone, filtered by
+  field, country, birth years, institution and seed status, with CSV download. The free-text GraphRAG
+  service below stays optional and local.
 
 ## Data and method caveats
 

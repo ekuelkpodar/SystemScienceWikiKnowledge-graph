@@ -105,6 +105,8 @@ export function ProfilePanel({ index, onSelect, onClose }: { index: number; onSe
           <Ext href={wikidata(qid)}>Wikidata {qid}</Ext>
           {d?.wikipedia && <Ext href={d.wikipedia}>Wikipedia</Ext>}
           <button className="text-accent hover:underline" onClick={() => navigate("lineage", { person: qid })}>Open lineage →</button>
+          <button className="text-accent hover:underline" onClick={() => navigate("connect", { a: qid })}>Connect to someone →</button>
+          <button className="text-accent hover:underline" onClick={() => navigate("ask", { person: qid })}>Ask about descendants →</button>
         </div>
       </div>
     </aside>
